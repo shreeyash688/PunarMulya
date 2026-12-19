@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+sqlalchemy
+supabase
+ultralytics
+torch
+opencv-python
+numpy
+pillow

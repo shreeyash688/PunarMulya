@@ -217,29 +217,3 @@ def verify_recycler(
         raise
 
     return recycler
-
-
-
-def verify_recycler(
-    db: Session,
-    recycler_id: UUID,
-    admin_user_id: UUID,
-    is_verified: bool = True,
-) -> Recycler | None:
-    """Verify or unverify a recycler (administrator only)."""
-    _require_admin(db, admin_user_id)
-
-    recycler = db.query(Recycler).filter(Recycler.id == recycler_id).first()
-    if not recycler:
-        return None
-
-    recycler.is_verified = bool(is_verified)
-
-    try:
-        db.commit()
-        db.refresh(recycler)
-    except SQLAlchemyError:
-        db.rollback()
-        raise
-
-    return recycler

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.device import Device
 from app.models.material_estimate import MaterialEstimate
 from app.models.scan import Scan
+from app.services.material_calculation_service import calculate_material_estimate
 
 ALLOWED_QUANTITY_UNITS = {"kg", "g", "mg", "ton", "tons", "lb"}
 
@@ -91,7 +92,28 @@ def create_material_estimate(
         raise
 
     return new_estimate
+def create_calculated_material_estimate(
+    db: Session,
+    scan_id: UUID,
+    material_name: str,
+    detected_quantity: float,
+    recovery_efficiency: float,
+    user_id: UUID | None = None,
+) -> MaterialEstimate | None:
 
+    calculated_data = calculate_material_estimate(
+        material_name=material_name,
+        detected_quantity=detected_quantity,
+        recovery_efficiency=recovery_efficiency,
+    )
+
+    return create_material_estimate(
+        db=db,
+        scan_id=scan_id,
+        estimate_data=calculated_data,
+        user_id=user_id,
+        is_system=True,
+    )
 
 def get_scan_estimates(
     db: Session,

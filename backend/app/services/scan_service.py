@@ -164,3 +164,34 @@ def mark_scan_failed(
         raise
 
     return scan
+def mark_scan_processing(
+    db: Session,
+    scan_id: UUID,
+    user_id: UUID,
+) -> Scan | None:
+
+    scan = get_scan_by_id(
+        db=db,
+        scan_id=scan_id,
+        user_id=user_id,
+    )
+
+    if not scan:
+        return None
+
+    if scan.scan_status not in ("pending",):
+        raise ValueError(
+            f"Cannot start processing for scan with status '{scan.scan_status}'"
+        )
+
+    scan.scan_status = "processing"
+    scan.error_message = None
+
+    try:
+        db.commit()
+        db.refresh(scan)
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+    return scan

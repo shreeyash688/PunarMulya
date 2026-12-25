@@ -20,3 +20,5 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+ai_model/dataset/
+ai_model/weights/*.pt

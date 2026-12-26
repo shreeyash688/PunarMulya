@@ -235,6 +235,67 @@ route('GET', '/material-estimates/:id', ({ user, db, params }) => {
   return estimate;
 });
 
+// ---------------- RECYCLERS ----------------
+
+const byName = (a, b) => a.name.localeCompare(b.name);
+
+route('GET', '/recyclers/', ({ db }) => db.recyclers.filter((r) => r.is_verified).sort(byName));
+
+route('GET', '/recyclers/search', ({ db, query }) => {
+  if (query.city === undefined) {
+    throw new HttpError(422, [{ loc: ['query', 'city'], msg: 'Field required', type: 'missing' }]);
+  }
+  const city = String(query.city).trim().toLowerCase();
+  if (!city) return [];
+  return db.recyclers.filter((r) => r.is_verified && r.city.toLowerCase().includes(city)).sort(byName);
+});
+
+route('GET', '/recyclers/:id', ({ db, params }) => {
+  const recycler = db.recyclers.find((r) => r.id === params.id && r.is_verified);
+  if (!recycler) throw new HttpError(404, 'Recycler not found');
+  return recycler;
+});
+
+// ---------------- RECYCLING RECORDS ----------------
+
+route('POST', '/recycling-records/', ({ user, db, body }) => {
+  requireField(body, 'device_id');
+  requireField(body, 'recycler_id');
+  const device = findDevice(db, user, body.device_id);
+  if (!device) throw new HttpError(404, 'Device not found');
+  const recycler = db.recyclers.find((r) => r.id === body.recycler_id && r.is_verified);
+  if (!recycler) throw new HttpError(400, 'Selected recycler does not exist or is not verified');
+  const record = {
+    id: uuid(),
+    device_id: device.id,
+    recycler_id: recycler.id,
+    recycling_status: 'pending',
+    handover_date: body.handover_date ?? null,
+    certificate_url: null,
+    notes: body.notes ?? null,
+    created_at: nowIso(),
+  };
+  db.records.push(record);
+  return [201, record];
+});
+
+route('GET', '/recycling-records/device/:id', ({ user, db, params }) =>
+  db.records
+    .filter((r) => r.device_id === params.id && findDevice(db, user, r.device_id))
+    .sort(newestFirst('created_at')),
+);
+
+route('GET', '/recycling-records/:id', ({ user, db, params }) => {
+  const record = db.records.find((r) => r.id === params.id && findDevice(db, user, r.device_id));
+  if (!record) throw new HttpError(404, 'Recycling record not found');
+  return record;
+});
+
+route('PATCH', '/recycling-records/:id/status', () => {
+  // Ordinary users can never change status (admin or recycler role only).
+  throw new HttpError(403, 'Only authorised administrators or verified recyclers can update recycling status');
+});
+
 // ---------------- ADAPTER ----------------
 
 function parseBody(data) {

@@ -4,7 +4,8 @@
 import { AxiosError } from 'axios';
 import { mockUserFromToken } from './auth';
 import { loadDb, saveDb } from './db';
-import { clone, nowIso } from './util';
+import { clone, nowIso, uuid } from './util';
+import { estimateFromDetections, sampleDetections } from './estimation';
 
 class HttpError extends Error {
   constructor(status, detail) {
@@ -65,6 +66,173 @@ route('POST', '/users/profile', ({ user, db, body }) => {
   };
   db.users[user.id] = profile;
   return [201, profile];
+});
+
+// ---------------- DEVICES ----------------
+
+const DEVICE_FIELDS = ['device_name', 'category', 'brand', 'model', 'condition', 'estimated_weight'];
+const REQUIRED_DEVICE_FIELDS = ['device_name', 'category', 'condition'];
+
+function cleanDevice(body, prefix) {
+  REQUIRED_DEVICE_FIELDS.forEach((field) => requireField(body, field));
+  const out = {};
+  for (const field of DEVICE_FIELDS) {
+    if (body[field] !== undefined) out[field] = body[field];
+  }
+  for (const field of REQUIRED_DEVICE_FIELDS) {
+    const value = typeof out[field] === 'string' ? out[field].trim() : '';
+    if (!value) throw new HttpError(400, `${field} ${prefix}`);
+    out[field] = value;
+  }
+  if (out.estimated_weight !== undefined && out.estimated_weight !== null && out.estimated_weight < 0) {
+    throw new HttpError(400, 'estimated_weight cannot be negative');
+  }
+  return out;
+}
+
+function findDevice(db, user, id) {
+  return db.devices.find((d) => d.id === id && d.user_id === user.id) ?? null;
+}
+
+function findScan(db, user, id) {
+  const scan = db.scans.find((s) => s.id === id);
+  return scan && findDevice(db, user, scan.device_id) ? scan : null;
+}
+
+const newestFirst = (key) => (a, b) => (a[key] < b[key] ? 1 : a[key] > b[key] ? -1 : 0);
+
+route('POST', '/devices/', ({ user, db, body }) => {
+  const fields = cleanDevice(body ?? {}, 'is required and cannot be empty');
+  const device = {
+    id: uuid(),
+    user_id: user.id,
+    device_name: fields.device_name,
+    category: fields.category,
+    brand: fields.brand ?? null,
+    model: fields.model ?? null,
+    condition: fields.condition,
+    estimated_weight: fields.estimated_weight ?? null,
+    status: 'registered',
+    created_at: nowIso(),
+  };
+  db.devices.push(device);
+  return [201, device];
+});
+
+route('GET', '/devices/', ({ user, db }) =>
+  db.devices.filter((d) => d.user_id === user.id).sort(newestFirst('created_at')),
+);
+
+route('GET', '/devices/:id', ({ user, db, params }) => {
+  const device = findDevice(db, user, params.id);
+  if (!device) throw new HttpError(404, 'Device not found');
+  return device;
+});
+
+route('PUT', '/devices/:id', ({ user, db, params, body }) => {
+  const fields = cleanDevice(body ?? {}, 'cannot be empty');
+  const device = findDevice(db, user, params.id);
+  if (!device) throw new HttpError(404, 'Device not found');
+  Object.assign(device, fields);
+  return device;
+});
+
+route('DELETE', '/devices/:id', ({ user, db, params }) => {
+  const device = findDevice(db, user, params.id);
+  if (!device) throw new HttpError(404, 'Device not found');
+  const inUse =
+    db.scans.some((s) => s.device_id === device.id) ||
+    (db.records ?? []).some((r) => r.device_id === device.id);
+  if (inUse) throw new HttpError(409, 'Cannot delete device with existing scans or recycling records');
+  db.devices = db.devices.filter((d) => d.id !== device.id);
+  return { message: 'Device deleted successfully' };
+});
+
+// ---------------- SCANS ----------------
+
+route('POST', '/scans/', ({ user, db, body }) => {
+  requireField(body, 'device_id');
+  if (!findDevice(db, user, body.device_id)) throw new HttpError(404, 'Device not found');
+  const scan = {
+    id: uuid(),
+    device_id: body.device_id,
+    scan_status: 'pending',
+    model_version: null,
+    detection_results: null,
+    error_message: null,
+    scanned_at: nowIso(),
+  };
+  db.scans.push(scan);
+  return [201, scan];
+});
+
+route('GET', '/scans/', ({ user, db }) => {
+  const mine = new Set(db.devices.filter((d) => d.user_id === user.id).map((d) => d.id));
+  return db.scans.filter((s) => mine.has(s.device_id)).sort(newestFirst('scanned_at'));
+});
+
+route('GET', '/scans/:id', ({ user, db, params }) => {
+  const scan = findScan(db, user, params.id);
+  if (!scan) throw new HttpError(404, 'Scan not found');
+  return scan;
+});
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+route('POST', '/scans/:id/analyze', ({ user, db, params, body }) => {
+  const scan = findScan(db, user, params.id);
+  if (!scan) throw new HttpError(404, 'Scan not found');
+
+  const image = typeof FormData !== 'undefined' && body instanceof FormData ? body.get('image') : null;
+  if (!image || typeof image === 'string') {
+    throw new HttpError(422, [{ loc: ['body', 'image'], msg: 'Field required', type: 'missing' }]);
+  }
+  // Same checks, order and messages as validate_and_save_image / mark_scan_processing.
+  if (image.size > MAX_IMAGE_BYTES) throw new HttpError(400, 'Image size must not exceed 10 MB');
+  if (!IMAGE_TYPES.includes(image.type)) throw new HttpError(400, 'Only JPEG, PNG and WEBP images are allowed');
+  if (scan.scan_status !== 'pending') {
+    throw new HttpError(400, `Cannot start processing for scan with status '${scan.scan_status}'`);
+  }
+
+  const device = findDevice(db, user, scan.device_id);
+  const detections = sampleDetections(device?.category);
+  scan.scan_status = 'completed';
+  scan.detection_results = detections;
+  scan.model_version = 'sample-data';
+  scan.error_message = null;
+
+  const { quantityResult, estimates, unsupported } = estimateFromDetections(detections);
+  const saved = estimates.map((e) => ({ id: uuid(), scan_id: scan.id, ...e, created_at: nowIso() }));
+  db.estimates.push(...saved);
+
+  return {
+    message: 'Image analysis and material estimation completed successfully',
+    scan,
+    material_estimation: {
+      scan_id: scan.id,
+      estimated_materials: quantityResult.estimated_materials,
+      saved_estimates: saved,
+      unsupported_materials: unsupported,
+      total_component_weight_grams: quantityResult.total_component_weight_grams,
+      estimate_method: quantityResult.estimate_method,
+      is_approximate: true,
+      note: quantityResult.note,
+    },
+  };
+});
+
+// ---------------- MATERIAL ESTIMATES ----------------
+
+route('GET', '/material-estimates/scan/:id', ({ user, db, params }) => {
+  if (!findScan(db, user, params.id)) throw new HttpError(404, 'Scan not found');
+  return db.estimates.filter((e) => e.scan_id === params.id);
+});
+
+route('GET', '/material-estimates/:id', ({ user, db, params }) => {
+  const estimate = db.estimates.find((e) => e.id === params.id);
+  if (!estimate || !findScan(db, user, estimate.scan_id)) throw new HttpError(404, 'Material estimate not found');
+  return estimate;
 });
 
 // ---------------- ADAPTER ----------------

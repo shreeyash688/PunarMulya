@@ -9,6 +9,8 @@ const buttonVariants = {
   secondary: 'bg-white text-ink ring-1 ring-ink/15 hover:ring-ink/40',
   ghost: 'text-ink hover:bg-ink/5',
   danger: 'bg-clay text-white hover:bg-ink',
+  onDark: 'bg-white text-ink hover:bg-sage',
+  ghostOnDark: 'text-white hover:bg-white/10',
 };
 
 export function buttonClass(variant = 'primary', extra = '') {
@@ -105,6 +107,47 @@ export function TextField({ id, label, hint, error, className = '', ...inputProp
         }`}
         {...inputProps}
       />
+      {error && (
+        <p id={errorId} className="mt-1.5 text-sm text-clay">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function SelectField({ id, label, hint, error, options, placeholder = 'Choose…', className = '', ...selectProps }) {
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="block font-medium">
+        {label}
+      </label>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      <select
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+        className={`mt-1.5 block w-full rounded-2xl border bg-white px-4 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest ${
+          error ? 'border-clay' : 'border-ink/20'
+        }`}
+        {...selectProps}
+      >
+        {placeholder !== null && <option value="">{placeholder}</option>}
+        {options.map((option) => {
+          const { value, label: text } = typeof option === 'string' ? { value: option, label: option } : option;
+          return (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          );
+        })}
+      </select>
       {error && (
         <p id={errorId} className="mt-1.5 text-sm text-clay">
           {error}

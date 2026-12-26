@@ -5,6 +5,9 @@ const DB_KEY = 'punarmulya.mock.db';
 function emptyDb() {
   return {
     users: {}, // id -> UserResponse
+    devices: [], // DeviceResponse
+    scans: [], // ScanResponse
+    estimates: [], // MaterialEstimateResponse
   };
 }
 

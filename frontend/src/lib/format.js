@@ -34,6 +34,20 @@ export function componentLabel(name) {
   return COMPONENT_LABELS[name] ?? name.replaceAll('_', ' ').replace(/^\w/, (c) => c.toUpperCase());
 }
 
+/** Small kg amounts read better in grams. */
+export function formatQuantity(quantity, unit = 'kg') {
+  if (quantity === null || quantity === undefined) return '—';
+  const n = Number(quantity);
+  if (unit === 'kg' && n < 1) return `${Math.round(n * 1000).toLocaleString('en-IN')} g`;
+  return `${n.toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${unit}`;
+}
+
+export function percent(value, { fromFraction = false } = {}) {
+  if (value === null || value === undefined) return '—';
+  const n = fromFraction ? Number(value) * 100 : Number(value);
+  return `${Math.round(n)}%`;
+}
+
 export function capitalise(text) {
   if (!text) return '';
   return text.charAt(0).toUpperCase() + text.slice(1);

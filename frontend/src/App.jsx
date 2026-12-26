@@ -6,6 +6,8 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import ProfileSetup from './pages/ProfileSetup.jsx';
 import Placeholder from './pages/Placeholder.jsx';
+import Scan from './pages/Scan.jsx';
+import ScanResult from './pages/ScanResult.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -20,7 +22,8 @@ export default function App() {
         <Route element={<RequireProfile />}>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
-            <Route path="scan" element={<Placeholder title="Scan a device" phase={3} />} />
+            <Route path="scan" element={<Scan />} />
+            <Route path="scans/:scanId" element={<ScanResult />} />
             <Route path="inventory" element={<Placeholder title="Inventory" phase={4} />} />
             <Route path="recyclers" element={<Placeholder title="Find a recycler" phase={5} />} />
             <Route path="history" element={<Placeholder title="Scan history" phase={6} />} />

@@ -57,6 +57,65 @@
   }
 }
 
+/*
+ * Dashboard leaves. A fixed layer behind everything (z-index -1 sits above the
+ * page gradient, below all content). The whole image stays on screen with a
+ * small gap from the right and bottom edges. The wrapper clips anything that
+ * could overflow, so it never causes sideways scrolling. The image keeps its
+ * square shape: width is set, height follows.
+ */
+.pm-leaves {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pm-leaves img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  height: auto;
+  /* Phones */
+  width: 90vw;
+  right: 4vw;
+  bottom: 3vw;
+  opacity: 0.1;
+}
+
+/* Tablets */
+@media (min-width: 768px) {
+  .pm-leaves img {
+    width: 60vw;
+    right: 3vw;
+    bottom: 2.5vw;
+    opacity: 0.12;
+  }
+}
+
+/*
+ * Laptops and up: gap of 24–56px, growing with the screen. On short laptop
+ * screens the size is also capped by height, so the leaves stay in the lower
+ * part of the page instead of reaching up behind the page title.
+ */
+@media (min-width: 1024px) {
+  .pm-leaves img {
+    width: min(clamp(420px, 38vw, 560px), 62vh);
+    right: clamp(24px, 3vw, 56px);
+    bottom: clamp(16px, 2vw, 40px);
+    opacity: 0.15;
+  }
+}
+
+/* Short, wide screens (phones in landscape): stop the leaves filling the whole height. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .pm-leaves img {
+    width: min(60vw, 75vh);
+  }
+}
+
 /* Recycler map markers (Leaflet divIcon) */
 .pm-marker {
   display: block;

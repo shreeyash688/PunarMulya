@@ -9,6 +9,7 @@ const buttonVariants = {
   secondary: 'bg-white text-ink ring-1 ring-ink/15 hover:ring-ink/40',
   ghost: 'text-ink hover:bg-ink/5',
   danger: 'bg-clay text-white hover:bg-ink',
+  dangerGhost: 'text-clay hover:bg-clay/10',
   onDark: 'bg-white text-ink hover:bg-sage',
   ghostOnDark: 'text-white hover:bg-white/10',
 };

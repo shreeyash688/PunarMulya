@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Camera, Pencil, Plus, Trash2 } from 'lucide-react';
 import Dialog from '../components/Dialog';
 import DeviceFields from '../components/DeviceForm';
 import {
@@ -13,8 +13,10 @@ import {
   LoadingState,
   PageHeader,
   SampleBadge,
+  SearchField,
   SelectField,
   StatusTag,
+  focusFirstError,
 } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
@@ -122,7 +124,7 @@ export default function Inventory() {
     return (
       <>
         {header}
-        <div className="mt-8">
+        <div className="mt-10">
           <ErrorState title="Couldn’t load your inventory" message={state.error} onRetry={load} />
         </div>
       </>
@@ -143,7 +145,7 @@ export default function Inventory() {
       )}
 
       {devices.length === 0 ? (
-        <div className="mt-8">
+        <div className="mt-10">
           <EmptyState
             title="No devices yet"
             message="Add a device to keep track of it, or scan one straight away to see what its materials may be worth."
@@ -161,40 +163,34 @@ export default function Inventory() {
         </div>
       ) : (
         <>
-          <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_2fr] lg:items-end">
-            <section aria-label="Inventory summary" className="rounded-3xl bg-mustard p-5">
-              <dl className="grid grid-cols-2 gap-4">
+          <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_2fr] lg:items-end">
+            <section aria-label="Inventory summary" className="rounded-3xl bg-mustard p-6">
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <div className="flex flex-col-reverse">
                   <dt>Devices</dt>
-                  <dd className="num text-4xl font-medium">{devices.length}</dd>
+                  <dd className="num text-3xl font-medium sm:text-4xl">{devices.length}</dd>
                 </div>
                 <div className="flex flex-col-reverse">
                   <dt>Estimated value</dt>
-                  <dd className="num break-words text-4xl font-medium">≈ {rupees(inventoryValue)}</dd>
+                  <dd className="num text-3xl font-medium sm:text-4xl">
+                    ≈ <span className="whitespace-nowrap">{rupees(inventoryValue)}</span>
+                  </dd>
                 </div>
               </dl>
-              <p className="mt-3 text-sm">
+              <p className="mt-4 text-sm">
                 Sum of each device’s latest completed scan. An approximation, not a selling price.
               </p>
             </section>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <label htmlFor="inventory-search" className="block font-medium">
-                  Search
-                </label>
-                <div className="relative mt-1.5">
-                  <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-                  <input
-                    id="inventory-search"
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Name, brand or model"
-                    className="block w-full rounded-2xl border border-ink/20 bg-white py-2.5 pl-11 pr-4 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest"
-                  />
-                </div>
-              </div>
+              <SearchField
+                id="inventory-search"
+                label="Search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Name, brand or model"
+                className="flex-1"
+              />
               <SelectField
                 id="inventory-category"
                 label="Category"
@@ -212,7 +208,7 @@ export default function Inventory() {
           )}
 
           {filtered.length === 0 ? (
-            <div className="mt-8">
+            <div className="mt-10">
               <EmptyState
                 title="No matching devices"
                 message="Try a different search or category."
@@ -230,7 +226,7 @@ export default function Inventory() {
               />
             </div>
           ) : (
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((device) => (
                 <li key={device.id}>
                   <DeviceCard
@@ -244,7 +240,7 @@ export default function Inventory() {
               ))}
             </ul>
           )}
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-6 text-sm text-ink/80">
             Showing {filtered.length} of {devices.length} devices.
           </p>
         </>
@@ -280,7 +276,7 @@ function DeviceCard({ device, scans, totals, onEdit, onDelete }) {
   const value = completed ? totals[completed.id] : undefined;
 
   return (
-    <Card as="article" className="flex h-full flex-col">
+    <Card as="article" padding="p-6" className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="break-words text-xl font-medium">{device.device_name}</h2>
@@ -310,7 +306,7 @@ function DeviceCard({ device, scans, totals, onEdit, onDelete }) {
 
       <div className="mt-4 flex flex-1 flex-wrap items-end justify-between gap-3">
         {latest ? (
-          <Link to={`/scans/${latest.id}`} className="group flex items-center gap-2">
+          <Link to={`/scans/${latest.id}`} className="group flex min-h-11 items-center gap-2">
             <StatusTag status={latest.scan_status} />
             <span className="text-sm text-forest underline-offset-4 group-hover:underline">Latest scan</span>
           </Link>
@@ -348,7 +344,10 @@ function DeviceDialog({ open, device, onClose, onSaved, onMissing }) {
     event.preventDefault();
     const nextErrors = validateDevice(values);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
+    if (Object.keys(nextErrors).length) {
+      focusFirstError(event.currentTarget);
+      return;
+    }
 
     setSaving(true);
     setFormError('');

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Dialog from './Dialog';
-import { Button, FormError, LoadingState, SelectField, TextField } from './ui';
+import { Button, FormError, LoadingState, SelectField, TextField, fieldClass, focusFirstError } from './ui';
 import { apiErrorMessage } from '../lib/api';
 import { createRecyclingRecord, listDevices } from '../lib/endpoints';
 
@@ -40,7 +40,10 @@ export default function HandoverDialog({ open, recycler, onClose, onCreated }) {
     if (date && date > todayIso()) nextErrors.date = 'The handover date can’t be in the future.';
     if (notes.length > 500) nextErrors.notes = 'Keep notes under 500 characters.';
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
+    if (Object.keys(nextErrors).length) {
+      focusFirstError(event.currentTarget);
+      return;
+    }
 
     setSaving(true);
     setFormError('');
@@ -80,7 +83,7 @@ export default function HandoverDialog({ open, recycler, onClose, onCreated }) {
           first.
         </p>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
           <FormError>{formError}</FormError>
           <p className="text-muted">
             This keeps a record that you gave the device to this recycler. Its status starts as{' '}
@@ -123,8 +126,9 @@ export default function HandoverDialog({ open, recycler, onClose, onCreated }) {
               value={notes}
               disabled={saving}
               onChange={(e) => setNotes(e.target.value)}
+              aria-invalid={errors.notes ? true : undefined}
               aria-describedby={errors.notes ? 'handover-notes-error' : undefined}
-              className="mt-1.5 block w-full rounded-2xl border border-ink/20 bg-white px-4 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest"
+              className={fieldClass(errors.notes, 'mt-1.5')}
               placeholder="e.g. receipt number, who collected it"
             />
             {errors.notes && (

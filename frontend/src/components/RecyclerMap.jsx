@@ -6,6 +6,9 @@ import { hasCoordinates } from '../lib/geo';
 
 const INDIA_CENTER = [22.5, 79];
 
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 // CSS markers instead of Leaflet's default PNGs (which break under bundlers).
 const markerIcon = (selected) =>
   L.divIcon({
@@ -23,7 +26,7 @@ function FitToMarkers({ points, userLocation }) {
     const all = userLocation ? [...points, [userLocation.latitude, userLocation.longitude]] : points;
     if (all.length === 0) map.setView(INDIA_CENTER, 4);
     else if (all.length === 1) map.setView(all[0], 13);
-    else map.fitBounds(all, { padding: [32, 32], maxZoom: 13 });
+    else map.fitBounds(all, { padding: [32, 32], maxZoom: 13, animate: !prefersReducedMotion() });
   }, [key, map]); // key covers points and userLocation
   return null;
 }
@@ -34,7 +37,11 @@ function FocusSelected({ recycler, markerRefs }) {
   useEffect(() => {
     // Runs when the selection changes, not when the list is re-sorted.
     if (!recycler || !hasCoordinates(recycler)) return;
-    map.flyTo([recycler.latitude, recycler.longitude], Math.max(map.getZoom(), 13), { duration: 0.6 });
+    const target = [recycler.latitude, recycler.longitude];
+    const zoom = Math.max(map.getZoom(), 13);
+    // Jump straight there when the user has asked for less motion.
+    if (prefersReducedMotion()) map.setView(target, zoom, { animate: false });
+    else map.flyTo(target, zoom, { duration: 0.6 });
     markerRefs.current[recycler.id]?.openPopup();
   }, [id, map, markerRefs]);
   return null;

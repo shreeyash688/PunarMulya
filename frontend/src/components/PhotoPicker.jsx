@@ -121,14 +121,19 @@ export default function PhotoPicker({ file, onChange, error, onError, disabled =
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
           className={`rounded-3xl border-2 border-dashed px-5 py-8 text-center ${
-            dragging ? 'border-forest bg-sage' : error ? 'border-clay/60' : 'border-ink/20'
+            dragging ? 'border-forest bg-sage' : error ? 'border-clay' : 'border-ink/30'
           }`}
         >
           <ImageUp size={32} className="mx-auto text-muted" aria-hidden="true" />
           <p className="mt-3 font-medium">Add a photo of the device</p>
           <p className="mt-1 text-sm text-muted">JPEG, PNG or WEBP, up to 10 MB. You can also drop a file here.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <Button onClick={() => inputRef.current?.click()} disabled={disabled}>
+            <Button
+              onClick={() => inputRef.current?.click()}
+              disabled={disabled}
+              data-error-focus={error ? 'true' : undefined}
+              aria-describedby={error ? errorId : undefined}
+            >
               <ImageUp size={18} aria-hidden="true" /> Upload photo
             </Button>
             <Button variant="secondary" onClick={() => setCameraOpen(true)} disabled={disabled}>

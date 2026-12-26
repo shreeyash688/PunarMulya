@@ -3,7 +3,17 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, LoaderCircle } from 'lucide-react';
 import DeviceFields from '../components/DeviceForm';
 import PhotoPicker, { validatePhoto } from '../components/PhotoPicker';
-import { Button, Card, ErrorState, FormError, LoadingState, PageHeader, SampleBadge, SelectField } from '../components/ui';
+import {
+  Button,
+  Card,
+  ErrorState,
+  FormError,
+  LoadingState,
+  PageHeader,
+  SampleBadge,
+  SelectField,
+  focusFirstError,
+} from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
 import { EMPTY_DEVICE, deviceSubtitle, toDevicePayload, validateDevice } from '../lib/devices';
@@ -92,6 +102,7 @@ export default function Scan() {
     setPhotoError(nextPhotoError);
     if (Object.keys(nextDeviceErrors).length || nextSelectError || nextPhotoError) {
       setFormError('Please fix the highlighted fields.');
+      focusFirstError(event.currentTarget);
       return;
     }
 
@@ -165,7 +176,7 @@ export default function Scan() {
     return (
       <>
         <PageHeader title="Scan a device" />
-        <div className="mt-8">
+        <div className="mt-10">
           <ErrorState title="Couldn’t load your devices" message={devicesError} onRetry={loadDevices} />
         </div>
       </>
@@ -178,17 +189,17 @@ export default function Scan() {
     <>
       <PageHeader
         title="Scan a device"
-        description="Tell us what the device is, add a photo, and we’ll identify visible parts and estimate the value of recoverable materials."
+        description="Add the device and a photo. We’ll identify visible parts and estimate the value of recoverable materials."
       />
 
       {USE_MOCK && (
-        <p className="mt-6 flex flex-wrap items-center gap-3 text-muted">
+        <p className="mt-6 flex flex-wrap items-center gap-3 text-ink/80">
           <SampleBadge />
           In sample mode the analysis returns made-up example parts, not a real detection.
         </p>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="mt-8 grid gap-6 lg:grid-cols-2">
+      <form onSubmit={handleSubmit} noValidate className="mt-10 grid gap-8 lg:grid-cols-2">
         <Card as="fieldset" disabled={busy} className="min-w-0">
           <legend className="sr-only">Device</legend>
           <h2 className="text-2xl">1. Device</h2>
@@ -201,8 +212,8 @@ export default function Scan() {
               ].map(([value, label]) => (
                 <label
                   key={value}
-                  className={`cursor-pointer rounded-full px-4 py-1.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-forest ${
-                    mode === value ? 'bg-white font-medium shadow-sm' : 'text-muted'
+                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-forest ${
+                    mode === value ? 'bg-white font-medium ring-1 ring-ink/15' : 'text-muted hover:text-ink'
                   }`}
                 >
                   <input
@@ -219,7 +230,7 @@ export default function Scan() {
             </div>
           )}
 
-          <div className="mt-5">
+          <div className="mt-6">
             {mode === 'new' ? (
               <DeviceFields idPrefix="scan-device" values={deviceValues} errors={deviceErrors} onChange={updateDevice} />
             ) : (
@@ -247,11 +258,11 @@ export default function Scan() {
 
         <Card className="min-w-0">
           <h2 className="text-2xl">2. Photo</h2>
-          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-muted">
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-muted">
             <li>Place one device on a plain surface in good light.</li>
             <li>If it’s open, make the board, battery and wires visible.</li>
           </ul>
-          <div className="mt-5">
+          <div className="mt-6">
             <PhotoPicker file={photo} onChange={setPhoto} error={photoError} onError={setPhotoError} disabled={busy} />
           </div>
         </Card>
@@ -267,7 +278,7 @@ export default function Scan() {
                 const done = index < current;
                 const active = index === current;
                 return (
-                  <li key={s.key} className={`flex items-center gap-2 ${done || active ? 'text-ink' : 'text-muted'}`}>
+                  <li key={s.key} className={`flex items-center gap-2 ${done || active ? 'text-ink' : 'text-ink/70'}`}>
                     {done ? (
                       <Check size={18} className="text-forest" aria-hidden="true" />
                     ) : active ? (
@@ -287,7 +298,7 @@ export default function Scan() {
             <Button type="submit" className="px-6 py-3 text-lg" disabled={busy}>
               {busy ? 'Working…' : 'Analyse photo'}
             </Button>
-            <p className="text-sm text-muted">Results are approximate estimates, not a selling price.</p>
+            <p className="text-sm text-ink/80">Results are approximate estimates, not a selling price.</p>
           </div>
         </div>
       </form>

@@ -79,7 +79,7 @@ export default function ScanResult() {
     return (
       <>
         <PageHeader title="Scan not found" description="It may have been removed, or it belongs to another account." />
-        <ButtonLink to="/scan" className="mt-8">
+        <ButtonLink to="/scan" className="mt-10">
           Scan a device
         </ButtonLink>
       </>
@@ -90,7 +90,7 @@ export default function ScanResult() {
     return (
       <>
         <PageHeader title="Scan result" />
-        <div className="mt-8">
+        <div className="mt-10">
           <ErrorState title="Couldn’t load this scan" message={state.error} onRetry={load} />
         </div>
       </>
@@ -160,17 +160,19 @@ export default function ScanResult() {
 
 function StatusPanel({ icon: Icon, tone, title, message, detail, action }) {
   return (
-    <Card className={`mt-8 max-w-2xl ${tone === 'error' ? 'ring-1 ring-clay/30' : ''}`}>
+    <div
+      className={`mt-10 max-w-2xl rounded-3xl border bg-white p-6 sm:p-8 ${tone === 'error' ? 'border-clay/30' : 'border-ink/8'}`}
+    >
       <div className="flex items-start gap-3">
         <Icon size={24} className={`mt-1 shrink-0 ${tone === 'error' ? 'text-clay' : 'text-muted'}`} aria-hidden="true" />
         <div className="min-w-0">
           <h2 className={`text-2xl ${tone === 'error' ? 'text-clay' : ''}`}>{title}</h2>
           <p className="mt-2">{message}</p>
           {detail && <p className="mt-2 text-muted">{detail}</p>}
-          {action && <div className="mt-5">{action}</div>}
+          {action && <div className="mt-6">{action}</div>}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -181,8 +183,8 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
   const sample = USE_MOCK || scan.model_version === 'sample-data';
 
   return (
-    <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.15fr]">
-      <div className="min-w-0 space-y-6">
+    <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_1.15fr]">
+      <div className="min-w-0 space-y-8">
         <Card>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-2xl">Detected parts</h2>
@@ -195,7 +197,7 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
               {boxes.map((d, i) => (
                 <div
                   key={i}
-                  className="absolute border-2 border-mustard"
+                  className="absolute border-2 border-forest"
                   style={{
                     left: `${d.bbox.x * 100}%`,
                     top: `${d.bbox.y * 100}%`,
@@ -203,7 +205,7 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
                     height: `${d.bbox.height * 100}%`,
                   }}
                 >
-                  <span className="absolute -top-px left-0 -translate-y-full bg-mustard px-1.5 text-sm text-ink">
+                  <span className="absolute -top-px left-0 -translate-y-full bg-forest px-1.5 text-sm text-white">
                     {componentLabel(d.component_name)}
                   </span>
                 </div>
@@ -245,7 +247,7 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
         </Card>
       </div>
 
-      <div className="min-w-0 space-y-6">
+      <div className="min-w-0 space-y-8">
         {estimatesError ? (
           <ErrorState title="Couldn’t load the estimates" message={estimatesError} onRetry={onRetry} />
         ) : estimates.length === 0 ? (
@@ -255,12 +257,14 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
           />
         ) : (
           <>
-            <section aria-labelledby="value-heading" className="rounded-3xl bg-mustard p-6">
-              <h2 id="value-heading" className="text-lg">
+            <section aria-labelledby="value-heading" className="rounded-3xl bg-mustard p-6 sm:p-8">
+              <h2 id="value-heading" className="text-xl">
                 Estimated recoverable material value
               </h2>
-              <p className="num mt-1 text-5xl tracking-tight sm:text-6xl">≈ {rupees(total)}</p>
-              <p className="mt-3">
+              <p className="num mt-2 text-[2.75rem] leading-none tracking-tight sm:text-6xl">
+                ≈ <span className="whitespace-nowrap">{rupees(total)}</span>
+              </p>
+              <p className="mt-4">
                 An approximate figure from reference weights and prices. It is not a selling price or an offer, and recycler
                 offers may differ.
               </p>
@@ -268,8 +272,25 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
 
             <Card>
               <h2 className="text-2xl">By material</h2>
-              <div className="-mx-2 mt-4 overflow-x-auto">
-                <table className="num w-full min-w-[20rem] text-left">
+              {/* Phones: one block per material, so nothing needs sideways scrolling. */}
+              <ul className="num mt-4 divide-y divide-ink/10 sm:hidden">
+                {estimates.map((e) => (
+                  <li key={e.id} className="py-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-lg">{capitalise(e.material_name)}</span>
+                      <span className="whitespace-nowrap text-lg">
+                        {e.estimated_value === null ? '—' : `≈ ${rupees(e.estimated_value)}`}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-muted">
+                      {formatQuantity(e.estimated_quantity, e.quantity_unit)} recoverable · {percent(e.recovery_efficiency)}{' '}
+                      recovery rate
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <div className="-mx-2 mt-4 hidden overflow-x-auto sm:block">
+                <table className="num w-full text-left">
                   <caption className="sr-only">Estimated recoverable quantity and value for each material</caption>
                   <thead className="text-sm text-muted">
                     <tr>
@@ -297,15 +318,15 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
           </>
         )}
 
-        <details className="rounded-3xl bg-white/60 p-5">
-          <summary className="cursor-pointer font-medium">How this estimate is made</summary>
+        <details className="rounded-3xl border border-ink/8 bg-white px-6 py-2 sm:px-8">
+          <summary className="cursor-pointer py-3 font-medium">How this estimate is made</summary>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
             <li>Each detected part is given a reference weight and a typical material mix.</li>
             <li>A recovery rate is applied, then a reference price per kg.</li>
             <li>Mixed or minor materials without a reference price are left out.</li>
             <li>A photo can’t show hidden parts or exact weights, so treat this as a rough guide.</li>
           </ul>
-          <p className="mt-3 text-muted">
+          <p className="mb-4 mt-3 text-muted">
             Ready to recycle?{' '}
             <Link to="/recyclers" className="text-forest underline underline-offset-4">
               Find a verified recycler

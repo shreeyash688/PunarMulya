@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { BadgeCheck, LocateFixed, Mail, MapPin, MapPinOff, Navigation, Phone, Search, X } from 'lucide-react';
+import { BadgeCheck, LocateFixed, Mail, MapPin, MapPinOff, Navigation, Phone, X } from 'lucide-react';
 import HandoverDialog from '../components/HandoverDialog';
 import {
   Button,
@@ -9,6 +9,8 @@ import {
   LoadingState,
   PageHeader,
   SampleBadge,
+  SearchField,
+  focusFirstError,
 } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
@@ -56,6 +58,7 @@ export default function Recyclers() {
     const city = cityInput.trim();
     if (!city) {
       setCityError('Enter a city, like Pune.');
+      focusFirstError(event.currentTarget);
       return;
     }
     setCityError('');
@@ -109,44 +112,27 @@ export default function Recyclers() {
       />
 
       {USE_MOCK && (
-        <p className="mt-6 flex flex-wrap items-center gap-3 text-muted">
+        <p className="mt-6 flex flex-wrap items-center gap-3 text-ink/80">
           <SampleBadge />
           These recyclers are placeholders for testing, not real businesses.
         </p>
       )}
 
-      <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <form onSubmit={handleSearch} noValidate role="search" className="flex w-full max-w-xl flex-col gap-2">
-          <label htmlFor="city-search" className="font-medium">
-            Search by city
-          </label>
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <input
-                id="city-search"
-                type="search"
-                autoComplete="address-level2"
-                value={cityInput}
-                onChange={(e) => {
-                  setCityInput(e.target.value);
-                  setCityError('');
-                }}
-                aria-invalid={cityError ? true : undefined}
-                aria-describedby={cityError ? 'city-search-error' : undefined}
-                placeholder="e.g. Pune"
-                className={`block w-full rounded-2xl border bg-white py-2.5 pl-11 pr-4 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest ${
-                  cityError ? 'border-clay' : 'border-ink/20'
-                }`}
-              />
-            </div>
-            <Button type="submit">Search</Button>
-          </div>
-          {cityError && (
-            <p id="city-search-error" className="text-sm text-clay">
-              {cityError}
-            </p>
-          )}
+      <div className="mt-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <form onSubmit={handleSearch} noValidate role="search" className="w-full max-w-xl">
+          <SearchField
+            id="city-search"
+            label="Search by city"
+            autoComplete="address-level2"
+            value={cityInput}
+            onChange={(e) => {
+              setCityInput(e.target.value);
+              setCityError('');
+            }}
+            error={cityError}
+            placeholder="e.g. Pune"
+            action={<Button type="submit">Search</Button>}
+          />
         </form>
 
         <div className="flex flex-col items-start gap-1 lg:items-end">
@@ -154,7 +140,7 @@ export default function Recyclers() {
             <LocateFixed size={18} aria-hidden="true" />
             {locating ? 'Finding you…' : location ? 'Update my location' : 'Sort by distance from me'}
           </Button>
-          <p className="text-sm text-muted">Your location stays in this browser and is not sent to the server.</p>
+          <p className="text-sm text-ink/80">Your location stays in this browser and is not sent to the server.</p>
         </div>
       </div>
       {locationError && (
@@ -175,13 +161,13 @@ export default function Recyclers() {
       {state.status === 'loading' && <LoadingState label="Loading recyclers" />}
 
       {state.status === 'error' && (
-        <div className="mt-8">
+        <div className="mt-10">
           <ErrorState title="Couldn’t load recyclers" message={state.error} onRetry={() => load(activeCity)} />
         </div>
       )}
 
       {state.status === 'ready' && recyclers.length === 0 && (
-        <div className="mt-8">
+        <div className="mt-10">
           {activeCity ? (
             <EmptyState
               title={`No verified recyclers in “${activeCity}”`}
@@ -200,22 +186,26 @@ export default function Recyclers() {
 
       {state.status === 'ready' && recyclers.length > 0 && (
         <>
-          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="num">
               {recyclers.length} {recyclers.length === 1 ? 'recycler' : 'recyclers'}
               {activeCity ? ` matching “${activeCity}”` : ''} · {onMap} on the map
             </p>
             {activeCity && (
-              <button type="button" onClick={clearSearch} className="inline-flex items-center gap-1 text-forest underline-offset-4 hover:underline">
+              <button type="button" onClick={clearSearch} className="inline-flex min-h-11 items-center gap-1 text-forest underline-offset-4 hover:underline">
                 <X size={16} aria-hidden="true" /> Clear search
               </button>
             )}
           </div>
 
-          <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-            <div className="isolate h-72 overflow-hidden rounded-3xl bg-sand sm:h-96 lg:sticky lg:top-6 lg:order-2 lg:h-[36rem]">
+          <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_1.1fr]">
+            <div
+              role="region"
+              aria-label="Map of recyclers"
+              className="isolate h-72 overflow-hidden rounded-3xl border border-ink/8 bg-sand sm:h-96 lg:sticky lg:top-6 lg:order-2 lg:h-[36rem]"
+            >
               {onMap > 0 || location ? (
-                <Suspense fallback={<div className="grid h-full place-items-center text-muted">Loading map…</div>}>
+                <Suspense fallback={<div className="grid h-full place-items-center text-ink/80">Loading map…</div>}>
                   <RecyclerMap
                     recyclers={recyclers}
                     selectedId={selectedId}
@@ -224,13 +214,13 @@ export default function Recyclers() {
                   />
                 </Suspense>
               ) : (
-                <div className="grid h-full place-items-center px-6 text-center text-muted">
+                <div className="grid h-full place-items-center px-6 text-center text-ink/80">
                   None of these recyclers have a map location yet.
                 </div>
               )}
             </div>
 
-            <ul className="space-y-3 lg:order-1">
+            <ul className="space-y-4 lg:order-1">
               {recyclers.map((r) => (
                 <li key={r.id}>
                   <RecyclerCard
@@ -263,7 +253,7 @@ export default function Recyclers() {
 function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
   const mapped = hasCoordinates(r);
   return (
-    <Card as="article" className={selected ? 'ring-2 ring-forest' : ''}>
+    <Card as="article" padding="p-6" className={selected ? 'ring-2 ring-forest' : ''}>
       <div className="flex items-start justify-between gap-3">
         <h2 className="min-w-0 break-words text-xl font-medium">{r.name}</h2>
         {r.is_verified && (
@@ -277,19 +267,19 @@ function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
         {r.pincode ? ` ${r.pincode}` : ''}
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
         {r.distance != null && (
           <span className="num inline-flex items-center gap-1.5">
             <MapPin size={16} className="text-muted" aria-hidden="true" /> {formatDistance(r.distance)} away
           </span>
         )}
         {r.contact_number && (
-          <a href={`tel:${r.contact_number.replace(/\s+/g, '')}`} className="num inline-flex items-center gap-1.5 text-forest underline-offset-4 hover:underline">
+          <a href={`tel:${r.contact_number.replace(/\s+/g, '')}`} className="num inline-flex min-h-11 items-center gap-1.5 text-forest underline-offset-4 hover:underline">
             <Phone size={16} aria-hidden="true" /> {r.contact_number}
           </a>
         )}
         {r.email && (
-          <a href={`mailto:${r.email}`} className="inline-flex min-w-0 items-center gap-1.5 break-all text-forest underline-offset-4 hover:underline">
+          <a href={`mailto:${r.email}`} className="inline-flex min-h-11 min-w-0 items-center gap-1.5 break-all text-forest underline-offset-4 hover:underline">
             <Mail size={16} className="shrink-0" aria-hidden="true" /> {r.email}
           </a>
         )}
@@ -306,7 +296,7 @@ function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
               href={directionsUrl(r)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 hover:bg-ink/5"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 transition-colors duration-150 hover:bg-ink/5"
             >
               <Navigation size={16} aria-hidden="true" /> Directions
               <span className="sr-only"> (opens OpenStreetMap in a new tab)</span>

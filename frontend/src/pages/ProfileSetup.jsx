@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import AuthShell from '../components/AuthShell';
-import { Button, ErrorState, FormError, LoadingState, TextField } from '../components/ui';
+import { Button, ErrorState, FormError, LoadingState, TextField, focusFirstError } from '../components/ui';
 import { validateFullName } from '../lib/validation';
 
 /** First sign-in: create the backend profile (POST /users/profile) before anything else. */
@@ -17,7 +17,7 @@ export default function ProfileSetup() {
   if (profileStatus === 'ready') return <Navigate to="/" replace />;
 
   const signOutLink = (
-    <button type="button" onClick={signOut} className="text-muted underline underline-offset-4 hover:text-ink">
+    <button type="button" onClick={signOut} className="inline-flex min-h-11 items-center text-ink/80 underline underline-offset-4 hover:text-ink">
       Not you? Sign out
     </button>
   );
@@ -50,7 +50,10 @@ export default function ProfileSetup() {
     event.preventDefault();
     const error = validateFullName(fullName);
     setFieldError(error);
-    if (error) return;
+    if (error) {
+      focusFirstError(event.currentTarget);
+      return;
+    }
 
     setSubmitting(true);
     setFormError('');
@@ -69,7 +72,7 @@ export default function ProfileSetup() {
       description="One last step. Your profile is needed before you can add devices or run scans."
       footer={signOutLink}
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-6">
         <FormError>{formError}</FormError>
         <div>
           <p className="font-medium">Email</p>

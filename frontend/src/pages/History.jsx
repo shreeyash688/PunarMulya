@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, ExternalLink, Search } from 'lucide-react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
 import {
   Button,
   ButtonLink,
@@ -9,6 +9,7 @@ import {
   ErrorState,
   LoadingState,
   PageHeader,
+  SearchField,
   SelectField,
   StatusTag,
 } from '../components/ui';
@@ -51,7 +52,7 @@ export default function History() {
     <>
       <PageHeader title="History" description="Every scan you have run and every handover you have recorded." />
 
-      <div role="tablist" aria-label="History" className="mt-8 inline-flex rounded-full bg-white p-1" onKeyDown={onTabKeyDown}>
+      <div role="tablist" aria-label="History" className="mt-10 inline-flex rounded-full border border-ink/8 bg-white p-1" onKeyDown={onTabKeyDown}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -65,14 +66,16 @@ export default function History() {
             aria-controls={`panel-${t.id}`}
             tabIndex={tab === t.id ? 0 : -1}
             onClick={() => selectTab(t.id)}
-            className={`rounded-full px-5 py-2 ${tab === t.id ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+            className={`inline-flex min-h-11 items-center rounded-full px-5 transition-colors duration-150 ${
+              tab === t.id ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+            }`}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-6">
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
         {tab === 'scans' ? <ScanHistory /> : <HandoverHistory />}
       </div>
     </>
@@ -141,26 +144,18 @@ function ScanHistory() {
 
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1 sm:max-w-sm">
-          <label htmlFor="history-search" className="block font-medium">
-            Device
-          </label>
-          <div className="relative mt-1.5">
-            <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input
-              id="history-search"
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setVisible(PAGE_SIZE);
-              }}
-              placeholder="Search by device name"
-              className="block w-full rounded-2xl border border-ink/20 bg-white py-2.5 pl-11 pr-4 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest"
-            />
-          </div>
-        </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+        <SearchField
+          id="history-search"
+          label="Device"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setVisible(PAGE_SIZE);
+          }}
+          placeholder="Search by device name"
+          className="flex-1 sm:max-w-sm"
+        />
         <SelectField
           id="history-status"
           label="Status"
@@ -176,7 +171,7 @@ function ScanHistory() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-6">
+        <div className="mt-8">
           <EmptyState
             title="No matching scans"
             message="Try another device name or status."
@@ -195,12 +190,12 @@ function ScanHistory() {
         </div>
       ) : (
         <>
-          <ul className="mt-6 divide-y divide-ink/10 rounded-3xl bg-white">
+          <ul className="mt-8 divide-y divide-ink/10 rounded-3xl border border-ink/8 bg-white">
             {shown.map((s) => (
               <li key={s.id}>
                 <Link
                   to={`/scans/${s.id}`}
-                  className="flex items-center gap-4 rounded-3xl px-5 py-4 hover:bg-ivory/60 sm:px-6"
+                  className="flex items-center gap-4 rounded-3xl px-5 py-4 transition-colors duration-150 hover:bg-ivory/70 sm:px-6"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -219,8 +214,8 @@ function ScanHistory() {
               </li>
             ))}
           </ul>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="num text-sm text-muted">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="num text-sm text-ink/80">
               Showing {shown.length} of {filtered.length} scans. Values are approximate estimates.
             </p>
             {shown.length < filtered.length && (
@@ -285,18 +280,18 @@ function HandoverHistory() {
 
   return (
     <>
-      <p className="max-w-prose text-muted">
+      <p className="max-w-prose text-ink/80">
         Status is updated by the recycler or an administrator. It stays Pending until they confirm the next step.
       </p>
       {state.partial && (
         <p className="mt-2 text-sm text-clay">Some devices’ handovers couldn’t be loaded, so this list may be incomplete.</p>
       )}
-      <ul className="mt-6 grid gap-4 md:grid-cols-2">
+      <ul className="mt-8 grid gap-4 md:grid-cols-2">
         {state.records.map((r) => {
           const recycler = state.recyclerById[r.recycler_id];
           return (
             <li key={r.id}>
-              <Card as="article" className="h-full">
+              <Card as="article" padding="p-6" className="h-full">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="min-w-0 break-words text-xl font-medium">{state.deviceNames[r.device_id] ?? 'Device'}</h2>
                   <StatusTag status={r.recycling_status} />
@@ -325,7 +320,7 @@ function HandoverHistory() {
                     href={r.certificate_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center gap-1.5 text-forest underline underline-offset-4"
+                    className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-forest underline underline-offset-4"
                   >
                     View recycling certificate <ExternalLink size={14} aria-hidden="true" />
                     <span className="sr-only"> (opens in a new tab)</span>

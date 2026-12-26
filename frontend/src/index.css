@@ -12,9 +12,51 @@
   --color-clay: #a8432a;
 }
 
-body {
-  min-height: 100vh;
-  background: linear-gradient(160deg, var(--color-ivory) 40%, var(--color-sand));
-  color: var(--color-ink);
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--color-ivory) 40%, var(--color-sand));
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    /* Lining figures everywhere; tabular only where numbers must align (.num). */
+    font-variant-numeric: lining-nums proportional-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 3px;
+    border-radius: 0.5rem;
+  }
+
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility num {
   font-variant-numeric: lining-nums tabular-nums;
 }

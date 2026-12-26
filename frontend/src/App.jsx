@@ -5,10 +5,11 @@ import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import ProfileSetup from './pages/ProfileSetup.jsx';
-import Placeholder from './pages/Placeholder.jsx';
 import Scan from './pages/Scan.jsx';
 import Inventory from './pages/Inventory.jsx';
 import Recyclers from './pages/Recyclers.jsx';
+import History from './pages/History.jsx';
+import Profile from './pages/Profile.jsx';
 import ScanResult from './pages/ScanResult.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -28,8 +29,8 @@ export default function App() {
             <Route path="scans/:scanId" element={<ScanResult />} />
             <Route path="inventory" element={<Inventory />} />
             <Route path="recyclers" element={<Recyclers />} />
-            <Route path="history" element={<Placeholder title="Scan history" phase={6} />} />
-            <Route path="profile" element={<Placeholder title="Profile" phase={6} />} />
+            <Route path="history" element={<History />} />
+            <Route path="profile" element={<Profile />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>

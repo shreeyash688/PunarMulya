@@ -18,14 +18,7 @@ import { deviceSubtitle } from '../lib/devices';
 import { getDevice, getScan, getScanEstimates } from '../lib/endpoints';
 import { capitalise, componentLabel, formatDate, formatQuantity, percent, rupees } from '../lib/format';
 import { getPhoto } from '../lib/photoStore';
-
-/** detection_results is a list today; accept { detections: [...] } too in case the AI module wraps it. */
-export function normaliseDetections(results) {
-  const list = Array.isArray(results) ? results : Array.isArray(results?.detections) ? results.detections : [];
-  return list
-    .filter((d) => d && typeof d.component_name === 'string')
-    .sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0));
-}
+import { normaliseDetections } from '../lib/scans';
 
 /** Only draws boxes the model actually returned (normalised 0–1 x, y, width, height). */
 function hasBox(d) {

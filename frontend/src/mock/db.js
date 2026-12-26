@@ -107,6 +107,13 @@ export function loadDb() {
   }
 }
 
+/** Removes all sample-mode data (devices, scans, accounts). Sign out afterwards to clear the session. */
+export function resetSampleData() {
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith('punarmulya.mock.') && key !== 'punarmulya.mock.session')
+    .forEach((key) => localStorage.removeItem(key));
+}
+
 export function saveDb(db) {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
 }

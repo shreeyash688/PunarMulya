@@ -31,5 +31,8 @@ export const getRecycler = (id) => data(api.get(`/recyclers/${id}`));
 export const createRecyclingRecord = (payload) => data(api.post('/recycling-records/', payload));
 export const listDeviceRecyclingRecords = (deviceId) => data(api.get(`/recycling-records/device/${deviceId}`));
 
+// Dashboard
+export const getDashboardSummary = () => data(api.get('/dashboard/summary'));
+
 // Material estimates
 export const getScanEstimates = (scanId) => data(api.get(`/material-estimates/scan/${scanId}`));

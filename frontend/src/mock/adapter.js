@@ -296,6 +296,27 @@ route('PATCH', '/recycling-records/:id/status', () => {
   throw new HttpError(403, 'Only authorised administrators or verified recyclers can update recycling status');
 });
 
+// ---------------- DASHBOARD ----------------
+
+// Same fields and sums as dashboard_service.get_dashboard_summary.
+route('GET', '/dashboard/summary', ({ user, db }) => {
+  const deviceIds = new Set(db.devices.filter((d) => d.user_id === user.id).map((d) => d.id));
+  const scans = db.scans.filter((s) => deviceIds.has(s.device_id));
+  const scanIds = new Set(scans.map((s) => s.id));
+  const records = db.records.filter((r) => deviceIds.has(r.device_id));
+  const countBy = (list, key) => list.reduce((acc, item) => ({ ...acc, [item[key]]: (acc[item[key]] ?? 0) + 1 }), {});
+  return {
+    total_devices: deviceIds.size,
+    total_scans: scans.length,
+    scan_summary: countBy(scans, 'scan_status'),
+    total_material_value: db.estimates
+      .filter((e) => scanIds.has(e.scan_id))
+      .reduce((sum, e) => sum + (Number(e.estimated_value) || 0), 0),
+    total_recycling_records: records.length,
+    recycling_summary: countBy(records, 'recycling_status'),
+  };
+});
+
 // ---------------- ADAPTER ----------------
 
 function parseBody(data) {

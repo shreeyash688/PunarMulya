@@ -1,1 +1,20 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Alegreya", Georgia, serif;
+  --color-ivory: #f4f1ea;
+  --color-sand: #e8ded1;
+  --color-ink: #1c1e1a;
+  --color-muted: #6b6a63;
+  --color-forest: #1f5c43;
+  --color-sage: #e3ede4;
+  --color-mustard: #f2cc5c;
+  --color-clay: #a8432a;
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(160deg, var(--color-ivory) 40%, var(--color-sand));
+  color: var(--color-ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}

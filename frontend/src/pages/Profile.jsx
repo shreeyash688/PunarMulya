@@ -29,7 +29,7 @@ export default function Profile() {
     <>
       <PageHeader title="Profile" description="Your account details." />
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-10 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <div className="flex flex-wrap items-center gap-4">
             <span
@@ -44,7 +44,7 @@ export default function Profile() {
             </div>
           </div>
 
-          <dl className="mt-6 divide-y divide-ink/10 border-t border-ink/10">
+          <dl className="mt-8 divide-y divide-ink/10 border-t border-ink/10">
             {rows.map(([label, value]) => (
               <div key={label} className="grid gap-1 py-3 sm:grid-cols-[12rem_1fr]">
                 <dt className="text-muted">{label}</dt>
@@ -53,9 +53,9 @@ export default function Profile() {
             ))}
           </dl>
 
-          <p className="mt-4 text-sm text-muted">Changing your name or email isn’t available yet.</p>
+          <p className="mt-6 text-sm text-muted">Changing your name or email isn’t available yet.</p>
 
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap gap-3">
             <Button variant="secondary" onClick={reloadProfile}>
               <RefreshCw size={16} aria-hidden="true" /> Refresh
             </Button>
@@ -65,7 +65,7 @@ export default function Profile() {
           </div>
         </Card>
 
-        <div className="space-y-6">
+        <div className="space-y-8">
           <Card>
             <h2 className="text-xl font-medium">About the estimates</h2>
             <p className="mt-2 text-muted">

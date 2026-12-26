@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
@@ -15,17 +15,49 @@ export const NAV_ITEMS = [
 ];
 
 function navClass({ isActive }) {
-  return `rounded-full px-3 py-1.5 ${isActive ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`;
+  return `inline-flex min-h-11 items-center rounded-full px-4 transition-colors duration-150 ${
+    isActive ? 'bg-ink text-white' : 'text-muted hover:bg-ink/5 hover:text-ink'
+  }`;
 }
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { signOut } = useAuth();
   const location = useLocation();
+  const menuButtonRef = useRef(null);
+  const firstRender = useRef(true);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
+
+  // After moving to another page: start at the top and move focus to the new
+  // page's heading, so screen reader and keyboard users know the page changed.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    const frame = requestAnimationFrame(() => {
+      const target = document.querySelector('#main h1') ?? document.getElementById('main');
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [location.pathname]);
+
+  // Escape closes the mobile menu and returns focus to the menu button.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6 md:pt-6 lg:px-8">
@@ -37,13 +69,13 @@ export default function Layout() {
       </a>
 
       {USE_MOCK && (
-        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-sm text-muted">
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-sm text-ink/80">
           <SampleBadge>Sample mode</SampleBadge>
           Sign-in and data are simulated and stay in this browser.
         </p>
       )}
 
-      <header className="relative rounded-[2rem] bg-white py-2 pl-5 pr-2 shadow-[0_1px_0_rgba(28,30,26,0.06)]">
+      <header className="relative rounded-[2rem] border border-ink/8 bg-white py-2 pl-5 pr-2">
         <div className="flex items-center justify-between gap-3">
           <Link to="/" className="text-2xl font-bold tracking-tight">
             PunarMulya
@@ -63,8 +95,9 @@ export default function Layout() {
 
           <div className="flex items-center gap-2">
             <button
+              ref={menuButtonRef}
               type="button"
-              className="grid size-10 place-items-center rounded-full text-ink hover:bg-ink/5 md:hidden"
+              className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/5 md:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -116,7 +149,7 @@ export default function Layout() {
         )}
       </header>
 
-      <main id="main" tabIndex={-1} className="mt-8 outline-none">
+      <main id="main" tabIndex={-1} className="mt-10 outline-none">
         <Outlet />
       </main>
     </div>

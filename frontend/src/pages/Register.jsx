@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { authErrorMessage } from '../auth/authClient';
 import { CONFIG_ERROR } from '../lib/config';
 import AuthShell from '../components/AuthShell';
-import { Button, ButtonLink, ErrorState, FormError, TextField } from '../components/ui';
+import { Button, ButtonLink, ErrorState, FormError, TextField, focusFirstError } from '../components/ui';
 import { MIN_PASSWORD_LENGTH, validateEmail, validateFullName, validateNewPassword } from '../lib/validation';
 
 export default function Register() {
@@ -29,7 +29,10 @@ export default function Register() {
       password: validateNewPassword(values.password),
     };
     setErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) return;
+    if (Object.values(nextErrors).some(Boolean)) {
+      focusFirstError(event.currentTarget);
+      return;
+    }
 
     setSubmitting(true);
     setFormError('');
@@ -73,7 +76,7 @@ export default function Register() {
       title="Create your account"
       description="Keep track of your e-waste and see what its materials may be worth."
       footer={
-        <p className="text-muted">
+        <p>
           Already have an account?{' '}
           <Link to="/login" className="font-medium text-forest underline underline-offset-4">
             Sign in
@@ -84,7 +87,7 @@ export default function Register() {
       {CONFIG_ERROR ? (
         <ErrorState title="Sign-up unavailable" message={CONFIG_ERROR} />
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
           <FormError>{formError}</FormError>
           <TextField
             id="fullName"

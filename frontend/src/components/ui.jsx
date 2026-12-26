@@ -1,8 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Inbox, LoaderCircle } from 'lucide-react';
+import { AlertCircle, Inbox, LoaderCircle, Search } from 'lucide-react';
 
 const buttonBase =
-  'inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-medium transition-[background-color,color,box-shadow,transform] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100';
 
 const buttonVariants = {
   primary: 'bg-forest text-white hover:bg-ink',
@@ -26,14 +27,30 @@ export function ButtonLink({ variant = 'primary', className = '', ...props }) {
   return <Link className={buttonClass(variant, className)} {...props} />;
 }
 
-export function Card({ as: Tag = 'div', className = '', ...props }) {
-  return <Tag className={`rounded-3xl bg-white p-5 sm:p-6 ${className}`} {...props} />;
+const cardBase = 'rounded-3xl border border-ink/8 bg-white';
+
+export function Card({ as: Tag = 'div', className = '', padding = 'p-6 sm:p-8', ...props }) {
+  return <Tag className={`${cardBase} ${padding} ${className}`} {...props} />;
+}
+
+/**
+ * A card that is one link as a whole. On hover it lifts 2px and its border
+ * darkens; on press it settles back. The lift is skipped under reduced motion.
+ * Use it only when the entire card goes to one place (no buttons inside).
+ */
+export function LinkCard({ className = '', padding = 'p-6 sm:p-8', ...props }) {
+  return (
+    <Link
+      className={`${cardBase} ${padding} block transition-[border-color,transform] duration-200 ease-out hover:border-ink/25 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 ${className}`}
+      {...props}
+    />
+  );
 }
 
 const tagStyles = {
   completed: 'bg-sage text-forest',
   failed: 'bg-clay/10 text-clay',
-  processing: 'bg-mustard/40 text-ink',
+  processing: 'bg-sand text-ink',
   pending: 'bg-sand text-ink',
   registered: 'bg-sand text-ink',
   collected: 'bg-sage text-forest',
@@ -48,41 +65,79 @@ export function StatusTag({ status }) {
 
 /** Small marker shown wherever the data on screen is not real. */
 export function SampleBadge({ children = 'Sample data' }) {
-  return (
-    <span className="inline-block rounded-full bg-ink px-3 py-0.5 text-sm text-white">{children}</span>
-  );
+  return <span className="inline-block rounded-full bg-sand px-3 py-0.5 text-sm text-ink">{children}</span>;
 }
 
-export function PageHeader({ title, description, actions }) {
+/** Sets the browser tab title, e.g. "Inventory – PunarMulya". */
+export function useDocumentTitle(title) {
+  useEffect(() => {
+    document.title = title ? `${title} – PunarMulya` : 'PunarMulya';
+  }, [title]);
+}
+
+export function PageHeader({ title, description, actions, documentTitle }) {
+  useDocumentTitle(documentTitle ?? title);
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-6">
       <div className="min-w-0">
-        <h1 className="text-3xl sm:text-4xl">{title}</h1>
-        {description && <p className="mt-2 max-w-prose text-muted">{description}</p>}
+        <h1 tabIndex={-1} className="text-[2.25rem] leading-[1.1] tracking-[-0.02em] outline-none sm:text-[2.5rem]">
+          {title}
+        </h1>
+        {description && <p className="mt-3 max-w-prose text-ink/80">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
     </div>
   );
 }
 
+/** Spinner that only appears if loading takes longer than 300 ms, so fast loads don't flash. */
 export function LoadingState({ label = 'Loading' }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 300);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <div role="status" className="flex items-center gap-3 py-10 text-muted">
-      <LoaderCircle size={20} className="animate-spin" aria-hidden="true" />
-      <span>{label}…</span>
+    <div role="status" className="flex min-h-24 items-center gap-3 py-10 text-ink/80">
+      {visible ? (
+        <>
+          <LoaderCircle size={20} className="animate-spin" aria-hidden="true" />
+          <span>{label}…</span>
+        </>
+      ) : (
+        <span className="sr-only">{label}…</span>
+      )}
     </div>
   );
 }
 
 export function EmptyState({ title, message, action }) {
   return (
-    <div className="rounded-3xl border border-dashed border-ink/20 px-6 py-10 text-center">
+    <div className="rounded-3xl border border-dashed border-ink/25 px-6 py-12 text-center">
       <Inbox size={28} className="mx-auto text-muted" aria-hidden="true" />
       <h2 className="mt-3 text-xl font-medium">{title}</h2>
-      {message && <p className="mx-auto mt-1 max-w-md text-muted">{message}</p>}
-      {action && <div className="mt-5">{action}</div>}
+      {message && <p className="mx-auto mt-2 max-w-md text-ink/80">{message}</p>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
+}
+
+/** Shared look for text inputs, selects and textareas. Border is ink/50 (3.3:1 on white). */
+export function fieldClass(error, extra = '') {
+  return `block w-full rounded-2xl border bg-white px-4 py-2.5 text-base text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest disabled:bg-ivory disabled:text-muted ${
+    error ? 'border-clay' : 'border-ink/50'
+  } ${extra}`;
+}
+
+/**
+ * Moves focus to the first invalid field in a form after a failed submit.
+ * Call it right after setting the error state.
+ */
+export function focusFirstError(form) {
+  if (!form) return;
+  requestAnimationFrame(() => {
+    form.querySelector('[aria-invalid="true"], [data-error-focus="true"]')?.focus();
+  });
 }
 
 /** Labelled input with hint and error text wired up for screen readers. */
@@ -103,9 +158,7 @@ export function TextField({ id, label, hint, error, className = '', ...inputProp
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
-        className={`mt-1.5 block w-full rounded-2xl border bg-white px-4 py-2.5 text-base text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest disabled:bg-ivory disabled:text-muted ${
-          error ? 'border-clay' : 'border-ink/20'
-        }`}
+        className={fieldClass(error, 'mt-1.5')}
         {...inputProps}
       />
       {error && (
@@ -134,9 +187,7 @@ export function SelectField({ id, label, hint, error, options, placeholder = 'Ch
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
-        className={`mt-1.5 block w-full rounded-2xl border bg-white px-4 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest ${
-          error ? 'border-clay' : 'border-ink/20'
-        }`}
+        className={fieldClass(error, 'mt-1.5')}
         {...selectProps}
       >
         {placeholder !== null && <option value="">{placeholder}</option>}
@@ -158,6 +209,47 @@ export function SelectField({ id, label, hint, error, options, placeholder = 'Ch
   );
 }
 
+/** Search box with a visible label, a leading icon, optional error text and an optional button beside it. */
+export function SearchField({ id, label, error, hint, action, className = '', ...inputProps }) {
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="block font-medium">
+        {label}
+      </label>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      <div className="mt-1.5 flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            size={18}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
+          <input
+            id={id}
+            type="search"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+            className={fieldClass(error, 'pl-11')}
+            {...inputProps}
+          />
+        </div>
+        {action}
+      </div>
+      {error && (
+        <p id={errorId} className="mt-1.5 text-sm text-clay">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Error banner at the top of a form. */
 export function FormError({ children }) {
   if (!children) return null;
@@ -170,11 +262,12 @@ export function FormError({ children }) {
 }
 
 export function FullPageMessage({ title, message, action }) {
+  useDocumentTitle(title);
   return (
     <div className="grid min-h-screen place-items-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-3xl">{title}</h1>
-        {message && <p className="mt-3 text-muted">{message}</p>}
+        <h1 className="text-[2.25rem] leading-[1.1] tracking-[-0.02em]">{title}</h1>
+        {message && <p className="mt-3 text-ink/80">{message}</p>}
         {action && <div className="mt-6">{action}</div>}
       </div>
     </div>
@@ -183,11 +276,11 @@ export function FullPageMessage({ title, message, action }) {
 
 export function ErrorState({ title = 'Something went wrong', message, onRetry }) {
   return (
-    <div role="alert" className="rounded-3xl bg-white px-6 py-6 ring-1 ring-clay/30">
+    <div role="alert" className="rounded-3xl border border-clay/30 bg-white px-6 py-6">
       <div className="flex items-start gap-3">
         <AlertCircle size={22} className="mt-0.5 shrink-0 text-clay" aria-hidden="true" />
         <div className="min-w-0">
-          <h2 className="text-lg font-medium text-clay">{title}</h2>
+          <h2 className="text-xl font-medium text-clay">{title}</h2>
           {message && <p className="mt-1 text-ink">{message}</p>}
           {onRetry && (
             <Button variant="secondary" className="mt-4" onClick={onRetry}>

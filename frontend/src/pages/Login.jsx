@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { authErrorMessage } from '../auth/authClient';
 import { CONFIG_ERROR } from '../lib/config';
 import AuthShell from '../components/AuthShell';
-import { Button, ErrorState, FormError, TextField } from '../components/ui';
+import { Button, ErrorState, FormError, TextField, focusFirstError } from '../components/ui';
 import { validateEmail } from '../lib/validation';
 
 export default function Login() {
@@ -26,7 +26,10 @@ export default function Login() {
       password: values.password ? undefined : 'Enter your password.',
     };
     setErrors(nextErrors);
-    if (nextErrors.email || nextErrors.password) return;
+    if (nextErrors.email || nextErrors.password) {
+      focusFirstError(event.currentTarget);
+      return;
+    }
 
     setSubmitting(true);
     setFormError('');
@@ -44,7 +47,7 @@ export default function Login() {
       title="Sign in"
       description="Continue to your devices, scans and estimates."
       footer={
-        <p className="text-muted">
+        <p>
           New to PunarMulya?{' '}
           <Link to="/register" className="font-medium text-forest underline underline-offset-4">
             Create an account
@@ -55,7 +58,7 @@ export default function Login() {
       {CONFIG_ERROR ? (
         <ErrorState title="Sign-in unavailable" message={CONFIG_ERROR} />
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
           <FormError>{formError}</FormError>
           <TextField
             id="email"

@@ -43,7 +43,7 @@ export default function AccountMenu() {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
-        className="grid size-10 place-items-center rounded-full bg-ink text-lg font-medium text-white hover:bg-forest"
+        className="grid size-11 place-items-center rounded-full bg-ink text-lg font-medium text-white transition-colors duration-150 hover:bg-forest"
       >
         <span aria-hidden="true">{name.charAt(0).toUpperCase() || '?'}</span>
       </button>
@@ -51,7 +51,7 @@ export default function AccountMenu() {
       {open && (
         <div
           id={menuId}
-          className="absolute right-0 z-40 mt-2 w-64 rounded-3xl bg-white p-2 shadow-[0_12px_40px_rgba(28,30,26,0.14)] ring-1 ring-ink/10"
+          className="absolute right-0 z-40 mt-2 w-64 rounded-3xl border border-ink/8 bg-white p-2 shadow-[0_8px_24px_rgba(28,30,26,0.05)]"
         >
           <div className="border-b border-ink/10 px-3 pb-3 pt-2">
             <p className="truncate font-medium">{name}</p>

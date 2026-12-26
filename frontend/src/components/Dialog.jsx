@@ -35,12 +35,12 @@ export default function Dialog({ open, onClose, title, description, children, di
       onClick={handleClick}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-[2rem] bg-white p-0 text-ink backdrop:bg-ink/40"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-[2rem] border border-ink/8 bg-white p-0 text-ink backdrop:bg-ink/40"
     >
       {open && (
         <div className="p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
-            <h2 id={titleId} className="text-2xl sm:text-3xl">
+            <h2 id={titleId} className="text-2xl leading-tight tracking-[-0.01em] sm:text-[1.75rem]">
               {title}
             </h2>
             {dismissible && (
@@ -48,7 +48,7 @@ export default function Dialog({ open, onClose, title, description, children, di
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-full hover:bg-ink/5"
+                className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/5"
               >
                 <X size={20} aria-hidden="true" />
               </button>

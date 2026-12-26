@@ -23,7 +23,7 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
-    line-height: 1.55;
+    line-height: 1.6;
     /* Lining figures everywhere; tabular only where numbers must align (.num). */
     font-variant-numeric: lining-nums proportional-nums;
     -webkit-font-smoothing: antialiased;

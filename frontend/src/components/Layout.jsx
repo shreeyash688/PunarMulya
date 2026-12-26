@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
+import { useAuth } from '../auth/AuthProvider';
+import { USE_MOCK } from '../lib/config';
+import AccountMenu from './AccountMenu';
+import { SampleBadge } from './ui';
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', end: true },
@@ -14,11 +18,9 @@ function navClass({ isActive }) {
   return `rounded-full px-3 py-1.5 ${isActive ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`;
 }
 
-// Placeholder until Phase 2 provides the signed-in profile.
-const displayName = 'Aarav';
-
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { signOut } = useAuth();
   const location = useLocation();
 
   useEffect(() => {
@@ -33,6 +35,13 @@ export default function Layout() {
       >
         Skip to content
       </a>
+
+      {USE_MOCK && (
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-sm text-muted">
+          <SampleBadge>Sample mode</SampleBadge>
+          Sign-in and data are simulated and stay in this browser.
+        </p>
+      )}
 
       <header className="relative rounded-[2rem] bg-white py-2 pl-5 pr-2 shadow-[0_1px_0_rgba(28,30,26,0.06)]">
         <div className="flex items-center justify-between gap-3">
@@ -63,15 +72,7 @@ export default function Layout() {
             >
               {menuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
-            <NavLink
-              to="/profile"
-              aria-label="Your profile"
-              className={({ isActive }) =>
-                `grid size-10 place-items-center rounded-full text-lg font-medium text-white ${isActive ? 'bg-forest' : 'bg-ink hover:bg-forest'}`
-              }
-            >
-              <span aria-hidden="true">{displayName.charAt(0)}</span>
-            </NavLink>
+            <AccountMenu />
           </div>
         </div>
 
@@ -100,6 +101,15 @@ export default function Layout() {
                 >
                   Profile
                 </NavLink>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-lg text-ink hover:bg-ink/5"
+                >
+                  <LogOut size={18} aria-hidden="true" /> Sign out
+                </button>
               </li>
             </ul>
           </nav>

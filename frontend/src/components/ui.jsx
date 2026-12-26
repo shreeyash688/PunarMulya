@@ -82,6 +82,61 @@ export function EmptyState({ title, message, action }) {
   );
 }
 
+/** Labelled input with hint and error text wired up for screen readers. */
+export function TextField({ id, label, hint, error, className = '', ...inputProps }) {
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="block font-medium">
+        {label}
+      </label>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+        className={`mt-1.5 block w-full rounded-2xl border bg-white px-4 py-2.5 text-base text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-forest disabled:bg-ivory disabled:text-muted ${
+          error ? 'border-clay' : 'border-ink/20'
+        }`}
+        {...inputProps}
+      />
+      {error && (
+        <p id={errorId} className="mt-1.5 text-sm text-clay">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Error banner at the top of a form. */
+export function FormError({ children }) {
+  if (!children) return null;
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-2xl bg-clay/10 px-4 py-3 text-clay">
+      <AlertCircle size={18} className="mt-1 shrink-0" aria-hidden="true" />
+      <p>{children}</p>
+    </div>
+  );
+}
+
+export function FullPageMessage({ title, message, action }) {
+  return (
+    <div className="grid min-h-screen place-items-center px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-3xl">{title}</h1>
+        {message && <p className="mt-3 text-muted">{message}</p>}
+        {action && <div className="mt-6">{action}</div>}
+      </div>
+    </div>
+  );
+}
+
 export function ErrorState({ title = 'Something went wrong', message, onRetry }) {
   return (
     <div role="alert" className="rounded-3xl bg-white px-6 py-6 ring-1 ring-clay/30">

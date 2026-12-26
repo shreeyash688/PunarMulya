@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Camera, ChevronRight, History, MapPin, Package } from 'lucide-react';
-import { user, summary, scans } from '../data/sample';
+import { summary, scans } from '../data/sample';
+import { useAuth } from '../auth/AuthProvider';
 import { rupees } from '../lib/format';
 import { ButtonLink, Card, EmptyState, SampleBadge, StatusTag } from '../components/ui';
 
@@ -11,11 +12,14 @@ const quickActions = [
 ];
 
 export default function Dashboard() {
+  const { profile } = useAuth();
+  const firstName = profile?.full_name?.split(/\s+/)[0] ?? '';
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-6">
         <div>
-          <h1 className="text-4xl">Hi, {user.name}</h1>
+          <h1 className="text-4xl">{firstName ? `Hi, ${firstName}` : 'Welcome'}</h1>
           <div className="mt-2">
             <SampleBadge>Sample data until the dashboard is connected</SampleBadge>
           </div>

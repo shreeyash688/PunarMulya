@@ -1,5 +1,4 @@
 // Sample data only. Replace with GET /dashboard/summary, /devices/ and /scans/.
-export const user = { name: 'Aarav' };
 
 export const summary = {
   total_devices: 4,

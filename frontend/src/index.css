@@ -57,6 +57,32 @@
   }
 }
 
+/* Recycler map markers (Leaflet divIcon) */
+.pm-marker {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--color-forest);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(28, 30, 26, 0.35);
+}
+
+.pm-marker--selected {
+  background: var(--color-mustard);
+  border-color: var(--color-ink);
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 1rem;
+}
+
 @utility num {
   font-variant-numeric: lining-nums tabular-nums;
 }

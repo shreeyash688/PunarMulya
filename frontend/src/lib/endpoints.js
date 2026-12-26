@@ -22,5 +22,14 @@ export function analyzeScan(id, file) {
   return data(api.post(`/scans/${id}/analyze`, form, { timeout: 120000 }));
 }
 
+// Recyclers (the backend only returns verified recyclers to users)
+export const listRecyclers = () => data(api.get('/recyclers/'));
+export const searchRecyclers = (city) => data(api.get('/recyclers/search', { params: { city } }));
+export const getRecycler = (id) => data(api.get(`/recyclers/${id}`));
+
+// Recycling records. Users can create them; only admins/recyclers can change status.
+export const createRecyclingRecord = (payload) => data(api.post('/recycling-records/', payload));
+export const listDeviceRecyclingRecords = (deviceId) => data(api.get(`/recycling-records/device/${deviceId}`));
+
 // Material estimates
 export const getScanEstimates = (scanId) => data(api.get(`/material-estimates/scan/${scanId}`));

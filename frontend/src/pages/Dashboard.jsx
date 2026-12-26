@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, ChevronRight, History, MapPin, Package } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import LeavesBackdrop from '../components/LeavesBackdrop';
 import { ButtonLink, EmptyState, ErrorState, LinkCard, LoadingState, StatusTag, useDocumentTitle } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { getDashboardSummary, listDevices, listScans } from '../lib/endpoints';
@@ -46,15 +47,19 @@ export default function Dashboard() {
 
   useDocumentTitle('Dashboard');
 
+  // Every state of the page starts with this, so the leaves show while loading too.
   const greeting = (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-6">
-      <h1 tabIndex={-1} className="text-[2.25rem] leading-[1.1] tracking-[-0.02em] outline-none sm:text-[2.5rem]">
-        {firstName ? `Hi, ${firstName}` : 'Welcome'}
-      </h1>
-      <ButtonLink to="/scan" className="px-6 py-3 text-lg">
-        <Camera size={20} aria-hidden="true" /> Scan a device
-      </ButtonLink>
-    </div>
+    <>
+      <LeavesBackdrop />
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-6">
+        <h1 tabIndex={-1} className="text-[2.25rem] leading-[1.1] tracking-[-0.02em] outline-none sm:text-[2.5rem]">
+          {firstName ? `Hi, ${firstName}` : 'Welcome'}
+        </h1>
+        <ButtonLink to="/scan" className="px-6 py-3 text-lg">
+          <Camera size={20} aria-hidden="true" /> Scan a device
+        </ButtonLink>
+      </div>
+    </>
   );
 
   if (state.status === 'loading') {

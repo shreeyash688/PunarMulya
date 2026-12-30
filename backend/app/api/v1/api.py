@@ -41,6 +41,8 @@ from app.services.recycler_service import (
     get_recycler_by_id,
     search_recyclers_by_city,
     create_recycler,
+    register_shop_for_user,
+    get_user_shop,
     verify_recycler,
 )
 from app.schemas.recycling_record import (
@@ -346,7 +348,26 @@ def search_recyclers(
     db: Session = Depends(get_db),
 ):
     return search_recyclers_by_city(db, city)
+@api_router.get(
+    "/recyclers/my-shop",
+    response_model=RecyclerResponse,
+)
+def get_my_shop(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    shop = get_user_shop(
+        db=db,
+        user_id=UUID(current_user["id"]),
+    )
 
+    if not shop:
+        raise HTTPException(
+            status_code=404,
+            detail="You have not registered a shop yet",
+        )
+
+    return shop
 
 @api_router.get(
     "/recyclers/{recycler_id}",
@@ -385,7 +406,28 @@ def register_recycler(
         raise HTTPException(status_code=403, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+@api_router.post(
+    "/recyclers/register-shop",
+    response_model=RecyclerResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_my_shop(
+    shop_data: RecyclerCreate,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return register_shop_for_user(
+            db=db,
+            shop_data=shop_data.model_dump(),
+            user_id=UUID(current_user["id"]),
+        )
 
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 @api_router.patch(
     "/recyclers/{recycler_id}/verify",

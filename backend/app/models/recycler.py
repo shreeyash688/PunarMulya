@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, String, Boolean, Float, DateTime, func
+from sqlalchemy import Column, String, Boolean, Float, DateTime, ForeignKey, func
 from sqlalchemy import Uuid
 
 from app.database.connection import Base
@@ -11,6 +11,11 @@ class Recycler(Base):
     __tablename__ = "recyclers"
 
     id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    owner_id = Column(
+    Uuid(as_uuid=True),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True
+    )
 
     name = Column(String(150), nullable=False)
 

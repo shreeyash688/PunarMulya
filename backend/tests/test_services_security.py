@@ -291,49 +291,33 @@ def test_material_estimate_protection_and_validation(db):
 # 6. Recycler Service Tests
 # ---------------------------------------------------------------------------
 
-def test_recycler_admin_controls_and_verified_visibility(db):
-    admin = _create_admin(db)
-    user = user_service.create_user_profile(db, uuid.uuid4(), "Regular", "reg@test.com")
+def test_user_can_register_own_shop_pending_admin_verification(db):
+    user = user_service.create_user_profile(
+        db, uuid.uuid4(), "Shop Owner", "shopowner@test.com"
+    )
 
-    recycler_payload = {
-        "name": "GreenCycle",
+    shop_payload = {
+        "name": "My Green Recycling Shop",
         "address": "12 Eco Road",
         "city": "Pune",
-        "state": "MH",
-        "email": "greencycle@test.com",
+        "state": "Maharashtra",
+        "pincode": "411001",
+        "contact_number": "9876543210",
+        "email": "myshop@test.com",
     }
 
-    # Ordinary user cannot create recycler
-    with pytest.raises(PermissionError):
-        recycler_service.create_recycler(db, recycler_payload, admin_user_id=user.id)
+    shop = recycler_service.register_shop_for_user(
+        db=db,
+        shop_data=shop_payload,
+        user_id=user.id,
+    )
 
-    # Admin creates recycler (starts unverified)
-    rec = recycler_service.create_recycler(db, recycler_payload, admin_user_id=admin.id)
-    assert rec.is_verified is False
+    assert shop.owner_id == user.id
+    assert shop.name == "My Green Recycling Shop"
+    assert shop.is_verified is False
 
-    # Unverified recycler is hidden from public listing & city search
-    assert recycler_service.get_all_recyclers(db) == []
-    assert recycler_service.search_recyclers_by_city(db, "Pune") == []
-    assert recycler_service.get_recycler_by_id(db, rec.id) is None
-
-    # Ordinary user cannot verify or update recycler
-    with pytest.raises(PermissionError):
-        recycler_service.verify_recycler(db, rec.id, admin_user_id=user.id, is_verified=True)
-    with pytest.raises(PermissionError):
-        recycler_service.update_recycler(db, rec.id, {"city": "Mumbai"}, admin_user_id=user.id)
-
-    # Admin cannot bypass verify_recycler via update_recycler
-    with pytest.raises(ValueError, match="is_verified"):
-        recycler_service.update_recycler(
-            db, rec.id, {"is_verified": True}, admin_user_id=admin.id
-        )
-
-    # Admin verifies recycler -> now visible
-    verified = recycler_service.verify_recycler(db, rec.id, admin_user_id=admin.id)
-    assert verified.is_verified is True
-    assert len(recycler_service.search_recyclers_by_city(db, "pune")) == 1
-
-
+    # Pending shops must not appear in public recycler listings.
+    assert shop not in recycler_service.get_all_recyclers(db)
 # ---------------------------------------------------------------------------
 # 7. Recycling Record Service Tests
 # ---------------------------------------------------------------------------

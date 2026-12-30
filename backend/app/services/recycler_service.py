@@ -77,7 +77,58 @@ def create_recycler(
         raise
 
     return new_recycler
+def register_shop_for_user(
+    db: Session,
+    shop_data: dict,
+    user_id: UUID,
+) -> Recycler:
+    """
+    Allow an active logged-in user to register their shop.
+    New shop registrations require admin verification.
+    """
 
+    user = (
+        db.query(User)
+        .filter(
+            User.id == user_id,
+            User.is_active.is_(True),
+        )
+        .first()
+    )
+
+    if not user:
+        raise PermissionError("Active user account required")
+
+    filtered_data = {
+        key: value
+        for key, value in shop_data.items()
+        if key in ALLOWED_RECYCLER_FIELDS
+    }
+
+    for field in REQUIRED_NON_EMPTY_FIELDS:
+        value = filtered_data.get(field)
+
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{field} is required and cannot be empty")
+
+        filtered_data[field] = value.strip()
+
+    new_shop = Recycler(
+        owner_id=user_id,
+        is_verified=False,
+        **filtered_data,
+    )
+
+    try:
+        db.add(new_shop)
+        db.commit()
+        db.refresh(new_shop)
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+    return new_shop
 
 def get_recycler_by_id(
     db: Session,
@@ -217,3 +268,11 @@ def verify_recycler(
         raise
 
     return recycler
+def get_user_shop(db: Session, user_id: UUID) -> Recycler | None:
+    """Return the shop registered by the logged-in user."""
+    return (
+        db.query(Recycler)
+        .filter(Recycler.owner_id == user_id)
+        .order_by(Recycler.created_at.desc())
+        .first()
+    )

@@ -254,12 +254,15 @@ export function useDocumentTitle(title) {
   }, [title]);
 }
 
-export function PageHeader({ title, description, actions, documentTitle }) {
+export function PageHeader({ title, description, actions, documentTitle, titleClassName = '' }) {
   useDocumentTitle(documentTitle ?? title);
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-6">
       <div className="min-w-0">
-        <h1 tabIndex={-1} className="text-[2.25rem] leading-[1.1] tracking-[-0.02em] outline-none sm:text-[2.5rem]">
+        <h1
+          tabIndex={-1}
+          className={`text-[2.25rem] leading-[1.1] tracking-[-0.02em] outline-none sm:text-[2.5rem] ${titleClassName}`}
+        >
           {title}
         </h1>
         {description && <p className="mt-3 max-w-prose text-ink/80">{description}</p>}

@@ -83,4 +83,26 @@ Add your completed and pushed work below.
 - The transitions were not checked in Firefox or Safari, on real phones or touch tablets, at tablet widths (768–1023px), or with a screen reader.
 - The gooey filter's performance on slower devices has not been measured.
 
+#### 1 January 2027 – page slide with the View Transition API
+
+**Done** (only `frontend/` and `design-system/` changed; no new libraries and no React upgrade)
+
+- Page changes now use the browser's View Transition API, with the current `BrowserRouter`. React Router's built-in `viewTransition` option needs a data router, so the app calls `document.startViewTransition` and renders the new page inside `flushSync` (`frontend/src/lib/pageTransition.js`). The router is set to plain updates (`useTransitions={false}`) for this.
+- Only the content area moves: the old page fades and drifts 40px, the new page fades in and slides 56px, 320–400ms, easing `cubic-bezier(0.22, 1, 0.36, 1)`, transform and opacity only. The header, nav and footer stay still, and the liquid nav pill keeps flowing to the new tab with sharp text.
+- Direction follows the menu order (forward from the right, back from the left). Browser back and forward animate too.
+- "Scan a device" on the Dashboard glides into the Scan page heading, and back.
+- Pages are downloaded when a link is hovered or focused, and a page that is already downloaded opens without a loading flash, so no spinner appears during the slide.
+- Fast repeated clicks: a new click finishes the running transition, so nothing queues. Clicks made during a transition still reach their link or button.
+- Browsers without the API navigate normally; reduced motion gets no animation.
+- Removed the earlier forest-to-sage wave and the phone fade, and the entrance rise of page blocks and card lists now plays on the first page load only, so it does not clash with the slide.
+- Checked in headless Chrome (sample mode) at 1366px and 360px: direction for clicks, back and forward; no loading spinner on the first visit to a page; no horizontal scrollbar during the slide; fast clicks end on the right page with the right heading; real mouse clicks during a transition; the button-to-heading morph both ways; a footer link clicked at the bottom of a long page; normal navigation without the API and with reduced motion; no console errors. `npm run build` passes.
+
+**Still pending or untested**
+
+- Not checked in Firefox or Safari (browsers without the API should navigate normally, but this was only simulated in Chrome), on real phones or touch screens, or with a screen reader.
+- Not checked against the live backend and Supabase; sample mode only.
+- When the new page is shorter, the footer moves up at once while the old page is still fading out over it. After a click at the bottom of a long page, the header appears at once while the old content fades out.
+- Programmatic page changes (for example opening the result after a scan) and sign-in redirects are not animated.
+- No automated tests yet.
+
 ### Team Member 3

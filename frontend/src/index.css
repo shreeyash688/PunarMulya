@@ -254,8 +254,7 @@
 @keyframes pm-rise {
   from {
     opacity: 0;
-    /* --rise is 0 for the phone page fade, so the same animation becomes a plain fade. */
-    translate: 0 var(--rise, 14px);
+    translate: 0 14px;
   }
 }
 
@@ -301,9 +300,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Page load: each top-level block of a page rises and fades in, slightly staggered.
-     "backwards" only holds the start state during the delay, so nothing is left transformed. */
-  #main > * {
+  /* First page load only: each top-level block rises and fades in, slightly staggered.
+     "backwards" only holds the start state during the delay, so nothing is left transformed.
+     After the first page change (html[data-navigated]) the page slide takes over instead. */
+  html:not([data-navigated]) #main > * {
     animation: pm-rise 460ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
   #main > :nth-child(2) { animation-delay: 50ms; }
@@ -312,7 +312,8 @@
   #main > :nth-child(n + 5) { animation-delay: 200ms; }
 
   /* Lists of cards: each card follows the one before it. */
-  .fx-stagger > * {
+  /* First page load only, like the blocks above: after a page change the slide is the only entrance. */
+  html:not([data-navigated]) .fx-stagger > * {
     animation: pm-rise 460ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
   .fx-stagger > :nth-child(2) { animation-delay: 60ms; }
@@ -965,9 +966,8 @@
       Its edges move separately (the leading edge first, with a small overshoot),
       so it stretches and settles with a bounce. A droplet trails behind and melts
       back in. Only the pill layer gets the gooey filter, so the text stays sharp.
-   2. Page wave: a forest-to-sage wave with curved edges sweeps over the content
-      area (never the header) towards the clicked tab, then the new heading and
-      blocks rise in. Phones get a plain fade; reduced motion gets nothing.
+   2. Page slide: the View Transition API (lib/pageTransition.js) slides the
+      content area between pages; the header and footer stay still.
    --------------------------------------------------------------------------- */
 .pm-liquid-nav__goo {
   position: absolute;
@@ -1063,44 +1063,6 @@
   }
 }
 
-.pm-wave {
-  position: absolute;
-  z-index: 30;
-  overflow: hidden;
-  border-radius: 2rem;
-  pointer-events: none;
-}
-
-/* Moving to a tab on the left: the same wave, mirrored. */
-.pm-wave[data-dir='left'] {
-  transform: scaleX(-1);
-}
-
-.pm-wave__body {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 160%;
-  height: 100%;
-  translate: -100% 0;
-  animation: pm-wave 480ms cubic-bezier(0.62, 0, 0.32, 1) both;
-}
-
-/* Enters fully off one side and leaves fully off the other (62.5% of 160% = the area's width). */
-@keyframes pm-wave {
-  from {
-    translate: -100% 0;
-  }
-  to {
-    translate: 62.5% 0;
-  }
-}
-
-@media (max-width: 767.98px), (prefers-reduced-motion: reduce) {
-  .pm-wave {
-    display: none;
-  }
-}
 
 /* Reduced motion: the active tab changes colour at once (no waiting for the liquid). */
 @media (prefers-reduced-motion: reduce) {
@@ -1110,18 +1072,139 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* After a page change, the blocks rise once the wave has passed: last one done by about 650 ms. */
-  #main[data-pt='wave'] > * {
-    animation: pm-rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms backwards;
-  }
-  #main[data-pt='wave'] > :nth-child(2) { animation-delay: 230ms; }
-  #main[data-pt='wave'] > :nth-child(3) { animation-delay: 260ms; }
-  #main[data-pt='wave'] > :nth-child(n + 4) { animation-delay: 290ms; }
+/* Page slide. Only #main is pictured separately (and only during a transition), so the header, the
+   nav and the footer stay still: the root picture switches without animating, and the live nav pill
+   keeps flowing underneath it. The content moves with transform and opacity only. */
+html.pm-vt #main {
+  view-transition-name: pm-page;
+}
 
-  /* Phones: a simple fade, no movement. */
-  #main[data-pt='fade'] > * {
-    --rise: 0px;
-    animation: pm-rise 240ms ease-out backwards;
+/* Shared element: "Scan a device" (Dashboard button) and the Scan page heading. The browser moves and
+   resizes it between the two places and cross-fades the button into the heading. */
+html.pm-vt[data-morph='scan'] .pm-morph-scan {
+  view-transition-name: pm-scan-cta;
+}
+
+::view-transition-group(pm-scan-cta) {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(pm-scan-cta),
+::view-transition-new(pm-scan-cta) {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Keep each picture's own proportions instead of stretching it to the moving box. */
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+  mix-blend-mode: normal;
+}
+
+/* The button fades out first and the heading comes in after it, so the two labels never sit on top of each other. */
+::view-transition-old(pm-scan-cta) {
+  animation-name: pm-morph-out;
+}
+::view-transition-new(pm-scan-cta) {
+  animation-name: pm-morph-in;
+}
+
+@keyframes pm-morph-out {
+  40%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pm-morph-in {
+  from,
+  30% {
+    opacity: 0;
+  }
+}
+
+/* Clicks reach the live page during a transition, so fast repeated clicks keep working. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* No size or position animation for the content box, only the slide below. */
+::view-transition-group(pm-page) {
+  animation: none;
+}
+
+::view-transition-image-pair(pm-page) {
+  isolation: auto;
+}
+
+::view-transition-old(pm-page),
+::view-transition-new(pm-page) {
+  mix-blend-mode: normal;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+/* Forward (a tab further right, or a deeper page): old page drifts 40px left and fades, new one slides in from the right. */
+::view-transition-old(pm-page) {
+  animation-name: pm-page-out-forward;
+  animation-duration: 320ms;
+}
+::view-transition-new(pm-page) {
+  animation-name: pm-page-in-forward;
+  animation-duration: 400ms;
+}
+
+/* Back: the mirror image. */
+html[data-page-dir='back']::view-transition-old(pm-page) {
+  animation-name: pm-page-out-back;
+}
+html[data-page-dir='back']::view-transition-new(pm-page) {
+  animation-name: pm-page-in-back;
+}
+
+/* --pm-old-y keeps the old picture at its old place on screen (set in lib/pageTransition.js). */
+@keyframes pm-page-out-forward {
+  from {
+    transform: translate(0, var(--pm-old-y, 0px));
+  }
+  to {
+    opacity: 0;
+    transform: translate(-40px, var(--pm-old-y, 0px));
+  }
+}
+@keyframes pm-page-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+}
+@keyframes pm-page-out-back {
+  from {
+    transform: translate(0, var(--pm-old-y, 0px));
+  }
+  to {
+    opacity: 0;
+    transform: translate(40px, var(--pm-old-y, 0px));
+  }
+}
+@keyframes pm-page-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+}
+
+/* Reduced motion never starts a transition (see lib/pageTransition.js); this is a second guard. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

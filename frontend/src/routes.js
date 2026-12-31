@@ -1,4 +1,4 @@
-// Each page is its own download, fetched the first time it is opened.
+// Each page is its own download, fetched the first time it is opened (or earlier, see preloadPath).
 import { lazy } from 'react';
 
 const loaders = {
@@ -16,7 +16,48 @@ const loaders = {
   NotFound: () => import('./pages/NotFound.jsx'),
 };
 
-export const pages = Object.fromEntries(Object.entries(loaders).map(([name, load]) => [name, lazy(load)]));
+// Pages that have finished downloading.
+const modules = {};
+const pending = {};
+
+function load(name) {
+  pending[name] ??= loaders[name]().then(
+    (module) => (modules[name] = module),
+    (error) => {
+      delete pending[name]; // allow a retry, e.g. after the connection comes back
+      throw error;
+    },
+  );
+  return pending[name];
+}
+
+// A page that is already downloaded is handed to React straight away (a thenable that calls back at once),
+// so React does not show the loading fallback for a frame. This keeps page transitions free of spinners.
+export const pages = Object.fromEntries(
+  Object.keys(loaders).map((name) => [
+    name,
+    lazy(() => (modules[name] ? { then: (resolve) => resolve(modules[name]) } : load(name))),
+  ]),
+);
+
+/** The page component a path opens (inside the signed-in layout). */
+export function pageForPath(pathname) {
+  if (pathname === '/') return 'Dashboard';
+  const first = pathname.split('/')[1];
+  return (
+    { scan: 'Scan', scans: 'ScanResult', inventory: 'Inventory', recyclers: 'Recyclers', history: 'History', profile: 'Profile', shop: 'Shop' }[first] ??
+    'NotFound'
+  );
+}
+
+/** Download the page a path opens. Resolves when it is ready; never rejects. */
+export function preloadPath(pathname) {
+  const name = pageForPath(pathname);
+  return modules[name] ? Promise.resolve() : load(name).then(
+    () => {},
+    () => {},
+  );
+}
 
 /**
  * Once the browser is idle, fetch the pages in the main menu so moving
@@ -24,7 +65,8 @@ export const pages = Object.fromEntries(Object.entries(loaders).map(([name, load
  */
 export function preloadMainPages() {
   if (navigator.connection?.saveData) return undefined;
-  const run = () => ['Scan', 'Inventory', 'Recyclers', 'History', 'Dashboard'].forEach((name) => loaders[name]().catch(() => {}));
+  const run = () =>
+    ['Scan', 'Inventory', 'Recyclers', 'History', 'Dashboard', 'ScanResult'].forEach((name) => load(name).catch(() => {}));
   if ('requestIdleCallback' in window) {
     const id = requestIdleCallback(run, { timeout: 4000 });
     return () => cancelIdleCallback(id);

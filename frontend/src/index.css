@@ -68,7 +68,9 @@
  * square shape: width is set, height follows.
  */
 .pm-leaves {
-  position: fixed;
+  /* Fills the page area above the footer (Layout's content wrapper is the
+     positioned ancestor), so the leaves never sit on top of the footer. */
+  position: absolute;
   inset: 0;
   z-index: -1;
   overflow: hidden;
@@ -496,4 +498,47 @@
     transform: translateY(-4px);
     box-shadow: 0 18px 36px -18px rgb(28 30 26 / 0.28);
   }
+}
+
+
+/* Dashboard greeting: hand-painted brush stroke behind the name. The SVG
+   stretches (preserveAspectRatio="none") to whatever width the name takes. */
+.pm-brush {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding-inline: 0.12em;
+  max-width: 100%;
+  overflow-wrap: anywhere; /* a very long single name wraps instead of running off a phone screen */
+}
+.pm-brush__stroke {
+  position: absolute;
+  z-index: -1;
+  left: -0.18em;
+  right: -0.22em;
+  top: 0.18em;
+  bottom: -0.02em;
+  width: calc(100% + 0.4em);
+  height: calc(100% - 0.16em);
+  overflow: visible;
+  pointer-events: none;
+}
+@keyframes pm-paint {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Paints in once, left to right, after the heading has risen in. */
+  .pm-brush__stroke {
+    animation: pm-paint 750ms cubic-bezier(0.6, 0.05, 0.3, 1) 380ms backwards;
+  }
+}
+
+/* Footer on deep forest: focus rings switch to ivory so they stay visible. */
+.pm-footer :focus-visible {
+  outline-color: var(--color-ivory);
 }

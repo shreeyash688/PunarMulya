@@ -71,6 +71,10 @@ export default function Layout() {
   }, [menuOpen]);
 
   return (
+    // Column layout: page content grows, so the footer sits at the bottom of the screen even on short pages.
+    <div className="flex min-h-screen flex-col">
+    {/* Positioned and full width: the Dashboard leaves fill this area, above the footer. */}
+    <div className="relative flex-1">
     <div className="pm-container pb-16 pt-4 md:pt-6">
       <a
         href="#main"
@@ -166,5 +170,43 @@ export default function Layout() {
         </Suspense>
       </main>
     </div>
+    </div>
+
+    <SiteFooter />
+    </div>
+  );
+}
+
+function SiteFooter() {
+  const year = new Date().getFullYear();
+  return (
+    <footer className="pm-footer bg-forest text-ivory">
+      <div className="pm-container flex flex-col gap-8 py-10 md:flex-row md:items-start md:justify-between">
+        <div>
+          <Link to="/" className="inline-flex min-h-11 items-center text-2xl font-bold tracking-tight">
+            PunarMulya
+          </Link>
+          <p className="text-ivory/85">Giving E-Waste a Second Value</p>
+        </div>
+
+        <nav aria-label="Footer">
+          <ul className="flex flex-wrap gap-x-6 gap-y-1">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+      <div className="border-t border-ivory/20">
+        <div className="pm-container flex flex-col gap-1 py-5 text-sm text-ivory/85 sm:flex-row sm:justify-between">
+          <p>Values are approximate estimates, not selling prices.</p>
+          <p className="num">© {year} PunarMulya</p>
+        </div>
+      </div>
+    </footer>
   );
 }

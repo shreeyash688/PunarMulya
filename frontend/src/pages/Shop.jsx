@@ -19,7 +19,7 @@ import {
 
 /**
  * /shop: the registration form when the user has no shop yet (GET /recyclers/my-shop
- * answers 404), otherwise the shop's details and verification status.
+ * answers 404), otherwise the shop's details and public visibility status.
  */
 export default function Shop() {
   const [state, setState] = useState({ status: 'loading' });
@@ -64,11 +64,11 @@ export default function Shop() {
       <>
         <PageHeader
           title="Register your shop"
-          description="Add a shop that collects, repairs or recycles electronics. An administrator checks every shop before it appears in the recycler list."
+          description="Register your shop to make it visible to people searching for e-waste recyclers."
         />
         <ShopForm
           onRegistered={(shop) => {
-            setNotice('Your shop was registered. It will show as Pending Approval until an administrator verifies it.');
+            setNotice('Your shop was registered successfully and is now publicly visible!');
             setState({ status: 'ready', shop });
             window.scrollTo(0, 0);
           }}
@@ -79,7 +79,7 @@ export default function Shop() {
 
   return (
     <>
-      <PageHeader title="My shop" description="Your registered shop and its verification status." />
+      <PageHeader title="My shop" description="Manage your registered shop and its public visibility." />
       <p aria-live="polite" className="sr-only">
         {notice}
       </p>
@@ -147,10 +147,13 @@ function ShopDetails({ shop }) {
         <div className="flex items-start gap-3">
           <Info size={20} className="mt-1 shrink-0 text-muted" aria-hidden="true" />
           <div className="min-w-0">
-            <h2 className="text-xl font-medium">{shop.is_verified ? 'Verified' : 'Pending Approval'}</h2>
+            <h2 className="text-xl font-medium">
+              {shop.is_verified ? 'Publicly Visible' : 'Not Publicly Visible'}
+            </h2>
             {shop.is_verified ? (
               <p className="mt-2 text-muted">
-                An administrator has verified your shop. It now appears in{' '}
+                Your shop is publicly visible in the recycler list. People can find it when searching
+                for e-waste recyclers. Visit{' '}
                 <Link to="/recyclers" className="text-forest underline underline-offset-4">
                   Find a recycler
                 </Link>
@@ -158,8 +161,7 @@ function ShopDetails({ shop }) {
               </p>
             ) : (
               <p className="mt-2 text-muted">
-                An administrator will check your shop details. Until then your shop won’t appear in the recycler list.
-                Only an administrator can change this status.
+                Your shop is currently not visible in the recycler list.
               </p>
             )}
           </div>
@@ -308,7 +310,9 @@ function ShopForm({ onRegistered }) {
           <Button type="submit" className="px-6 py-3 text-lg" disabled={submitting}>
             {submitting ? 'Registering…' : 'Register shop'}
           </Button>
-          <p className="text-sm text-ink/80">New shops show as Pending Approval until an administrator verifies them.</p>
+          <p className="text-sm text-ink/80">
+            Your shop becomes publicly visible after successful registration.
+          </p>
         </div>
       </div>
     </form>

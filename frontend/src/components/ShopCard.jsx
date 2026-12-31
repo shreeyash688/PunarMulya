@@ -47,7 +47,7 @@ export default function ShopCard() {
   if (state.shop) {
     const { shop } = state;
     return (
-      <LinkCard to="/shop" padding="p-6" aria-label={`My shop: ${shop.name}, ${shop.is_verified ? 'Verified' : 'Pending Approval'}`}>
+      <LinkCard to="/shop" padding="p-6" aria-label={`My shop: ${shop.name}, Registered and publicly visible`}>
         <p className="flex items-center gap-2 text-sm text-muted">
           <Store size={16} aria-hidden="true" /> My shop
         </p>
@@ -68,7 +68,7 @@ export default function ShopCard() {
       <Store size={22} className="text-forest" aria-hidden="true" />
       <h2 className="mt-3 text-xl font-medium">Do you run an e-waste shop?</h2>
       <p className="mt-2 text-muted">
-        Register it so people can find it in the recycler list once an administrator verifies it.
+        Register your shop to make it visible to people searching for e-waste recyclers.
       </p>
       <ButtonLink to="/shop" variant="secondary" className="mt-5">
         Register your shop

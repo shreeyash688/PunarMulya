@@ -108,7 +108,7 @@ The project owner approved a set of signature animations (this replaces the earl
 
 **Ground rules**
 
-- Animate `transform`, `translate`, `scale` and `opacity` only (the breakdown bar uses `clip-path`). No layout properties.
+- Animate `transform`, `translate`, `scale` and `opacity` only (the breakdown bar uses `clip-path`). No layout properties. One exception: the liquid nav pill animates its own `left` and `right` edges; it is an absolutely positioned layer behind the tabs, so nothing else moves.
 - `prefers-reduced-motion: reduce` turns everything off: entrance, drift, sweep, bounce and every cursor effect. The ₹ value then shows its final figure at once.
 - **Cursor effects need a laptop and a mouse:** `(min-width: 1024px) and (hover: hover) and (pointer: fine)`. Phones and touch screens behave exactly as before.
 - Never delay a real result to finish an animation. Results render immediately; the animation plays over them. Screen readers get final values straight away.
@@ -116,7 +116,10 @@ The project owner approved a set of signature animations (this replaces the earl
 
 | Where | Motion |
 |-------|--------|
-| Every page | Top-level blocks rise 14px and fade in, 460ms, staggered 50ms (max 200ms). Card lists (`fx-stagger`) stagger 60ms per card, max 300ms. |
+| Every page (first load) | Top-level blocks rise 14px and fade in, 460ms, staggered 50ms (max 200ms). Card lists (`fx-stagger`) stagger 60ms per card, max 300ms. No wave on a direct page load. |
+| Main nav (tablet and desktop) | One ink pill behind the tabs flows to the new tab: the leading edge moves first (300ms, small overshoot), the trailing edge follows (440ms, 60ms later) and settles with a soft bounce. A 16px droplet trails behind and melts back in (560ms). An SVG gooey filter is applied to the pill layer only, so tab text stays sharp. The tab text turns ivory 140ms in, as the liquid reaches it. Pages outside the nav (Profile, Shop) hide the pill. |
+| Page change (tablet and desktop) | A wave with curved edges (sage tail to forest front) sweeps over the content area, never the header, towards the clicked tab (left for a tab further left, otherwise right), 480ms. The new heading and blocks then rise in (200ms start, 30ms stagger, 360ms); everything is done by about 650ms. The new page renders and loads its data immediately; the wave has `pointer-events: none`. Browser back and forward use the same rules. A new click restarts the wave; nothing queues. |
+| Page change (phones, under 768px) | Simple fade of the new page's blocks, 240ms. No wave and no gooey filter. |
 | Dashboard leaves | Faint, behind the greeting and summary card only. Five small leaves drift slowly (17–25s loops) around the recycle image; on laptops the image shifts up to 14px with the cursor. |
 | Scan, while analysing | A glowing green line (forest mixed with white) sweeps over the photo until the answer arrives. |
 | Scan result | Detected parts and their boxes appear one by one (140ms apart). The ₹ value counts up over 0.9s. The material breakdown bar (shades of forest) fills from the left. The sample-data label stays. |

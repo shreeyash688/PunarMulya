@@ -4,7 +4,7 @@ import { AlertCircle, ArrowRight, Camera, Check } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import LeavesBackdrop from '../components/LeavesBackdrop';
 import ShopCard from '../components/ShopCard';
-import { ButtonLink, Card, ErrorState, LoadingState, StatusTag, useDocumentTitle } from '../components/ui';
+import { Button, Card, ErrorState, LoadingState, StatusTag, useDocumentTitle } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { getDashboardSummary, listDevices, listScans } from '../lib/endpoints';
 import { capitalise, formatDate, rupees } from '../lib/format';
@@ -56,9 +56,9 @@ export default function Dashboard() {
             'Welcome'
           )}
         </h1>
-        <ButtonLink to="/scan" className="px-6 py-3 text-lg">
-          <Camera size={20} aria-hidden="true" /> Scan a device
-        </ButtonLink>
+        <Button to="/scan" size="lg" icon={Camera}>
+          Scan a device
+        </Button>
       </div>
     </>
   );
@@ -183,9 +183,9 @@ export default function Dashboard() {
                     Add a device and a photo. You’ll see the parts found and an approximate material value.
                   </p>
                 </div>
-                <ButtonLink to="/scan">
-                  <Camera size={18} aria-hidden="true" /> Scan a device
-                </ButtonLink>
+                <Button to="/scan" icon={Camera}>
+                  Scan a device
+                </Button>
               </div>
             ) : (
               <>

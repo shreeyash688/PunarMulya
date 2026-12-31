@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Info } from 'lucide-react';
+import { ExternalLink, Info, Store } from 'lucide-react';
 import LocationPicker from '../components/LocationPicker';
 import ShopStatus from '../components/ShopStatus';
 import { Button, Card, ErrorState, FormError, LoadingState, PageHeader, TextField, focusFirstError } from '../components/ui';
@@ -307,8 +307,8 @@ function ShopForm({ onRegistered }) {
       <div className="lg:col-span-2">
         <FormError>{formError}</FormError>
         <div className="mt-4 flex flex-wrap items-center gap-4">
-          <Button type="submit" className="px-6 py-3 text-lg" disabled={submitting}>
-            {submitting ? 'Registering…' : 'Register shop'}
+          <Button type="submit" size="lg" icon={Store} loading={submitting}>
+            Register shop
           </Button>
           <p className="text-sm text-ink/80">
             Your shop becomes publicly visible after successful registration.

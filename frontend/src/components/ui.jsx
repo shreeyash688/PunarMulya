@@ -1,36 +1,91 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Inbox, LoaderCircle, Search } from 'lucide-react';
-import { useMagnetic, useTilt } from '../lib/motion';
+import { AlertCircle, ArrowRight, Inbox, LoaderCircle, Search } from 'lucide-react';
+import { useTilt } from '../lib/motion';
 
-const buttonBase =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-medium transition-[background-color,color,box-shadow,transform,translate] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100';
+/*
+ * Buttons. One component for every button and button-styled link (pass `to`
+ * for a link). The look lives in index.css (.pm-btn): 10px corners, 1.5px ink
+ * border and a solid 2px shadow that lifts on hover and disappears on press.
+ *
+ * variant  primary | secondary | dark | highlight | danger
+ * size     md (default) | lg
+ * icon     a Lucide icon shown before the text
+ * arrow    adds an arrow after the text, for forward actions
+ * loading  shows a spinner and `loadingText` ("Saving…"), and blocks clicks
+ * label    makes an icon-only square button; used as its accessible name and tooltip
+ */
+export const Button = forwardRef(function Button(
+  {
+    variant = 'primary',
+    size = 'md',
+    icon: Icon,
+    arrow = false,
+    loading = false,
+    loadingText = 'Saving…',
+    label,
+    to,
+    type = 'button',
+    className = '',
+    disabled,
+    children,
+    ...props
+  },
+  ref,
+) {
+  const iconOnly = Boolean(label) && !children;
+  const classes = [
+    'pm-btn',
+    `pm-btn--${variant}`,
+    size === 'lg' && 'pm-btn--lg',
+    iconOnly && 'pm-btn--icon',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const iconSize = size === 'lg' ? 20 : 18;
+  const content = loading ? (
+    <>
+      <LoaderCircle size={iconSize} className="animate-spin" aria-hidden="true" />
+      {iconOnly ? <span className="sr-only">{loadingText}</span> : loadingText}
+    </>
+  ) : (
+    <>
+      {Icon && <Icon size={iconSize} aria-hidden="true" />}
+      {children}
+      {arrow && <ArrowRight size={iconSize - 2} className="pm-btn__arrow" aria-hidden="true" />}
+    </>
+  );
+  const a11y = iconOnly ? { 'aria-label': label, title: label } : {};
 
-const buttonVariants = {
-  primary: 'bg-forest text-white hover:bg-ink',
-  secondary: 'bg-white text-ink ring-1 ring-ink/15 hover:ring-ink/40',
-  ghost: 'text-ink hover:bg-ink/5',
-  danger: 'bg-clay text-white hover:bg-ink',
-  dangerGhost: 'text-clay hover:bg-clay/10',
-  onDark: 'bg-white text-ink hover:bg-sage',
-  ghostOnDark: 'text-white hover:bg-white/10',
-};
+  if (to) {
+    return (
+      <Link ref={ref} to={to} className={classes} {...a11y} {...props}>
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <button
+      ref={ref}
+      type={type}
+      className={classes}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...a11y}
+      {...props}
+    >
+      {content}
+    </button>
+  );
+});
 
-export function buttonClass(variant = 'primary', extra = '') {
-  return `${buttonBase} ${buttonVariants[variant]} ${extra}`;
-}
-
-// Main green buttons drift slightly toward the cursor (laptops with a mouse only).
-export function Button({ variant = 'primary', className = '', type = 'button', ...props }) {
-  const ref = useRef(null);
-  useMagnetic(ref, variant === 'primary' && !props.disabled);
-  return <button ref={ref} type={type} className={buttonClass(variant, className)} {...props} />;
-}
-
-export function ButtonLink({ variant = 'primary', className = '', ...props }) {
-  const ref = useRef(null);
-  useMagnetic(ref, variant === 'primary');
-  return <Link ref={ref} className={buttonClass(variant, className)} {...props} />;
+/**
+ * Segmented control (e.g. Scans / Handovers). Renders the group; each option is
+ * a <button> the caller gives `className={segmentClass(selected)}`.
+ */
+export function segmentClass(selected) {
+  return `pm-seg__item${selected ? ' pm-seg__item--on' : ''}`;
 }
 
 /**

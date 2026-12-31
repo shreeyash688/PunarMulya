@@ -1,19 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, LoaderCircle } from 'lucide-react';
+import { Check, LoaderCircle, ScanSearch } from 'lucide-react';
 import DeviceFields from '../components/DeviceForm';
 import PhotoPicker, { validatePhoto } from '../components/PhotoPicker';
-import {
-  Button,
-  Card,
-  ErrorState,
-  FormError,
-  LoadingState,
-  PageHeader,
-  SampleBadge,
-  SelectField,
-  focusFirstError,
-} from '../components/ui';
+import { Button, Card, ErrorState, FormError, LoadingState, PageHeader, SampleBadge, SelectField, focusFirstError, segmentClass } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
 import { EMPTY_DEVICE, deviceSubtitle, toDevicePayload, validateDevice } from '../lib/devices';
@@ -205,16 +195,14 @@ export default function Scan() {
           <h2 className="text-2xl">1. Device</h2>
 
           {devices.length > 0 && (
-            <div role="radiogroup" aria-label="Device source" className="mt-4 inline-flex rounded-full bg-ivory p-1">
+            <div role="radiogroup" aria-label="Device source" className="pm-seg mt-4">
               {[
                 ['new', 'New device'],
                 ['existing', 'Saved device'],
               ].map(([value, label]) => (
                 <label
                   key={value}
-                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-forest ${
-                    mode === value ? 'bg-white font-medium ring-1 ring-ink/15' : 'text-muted hover:text-ink'
-                  }`}
+                  className={`${segmentClass(mode === value)} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest`}
                 >
                   <input
                     type="radio"
@@ -295,8 +283,14 @@ export default function Scan() {
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-4">
-            <Button type="submit" className="px-6 py-3 text-lg" disabled={busy}>
-              {busy ? 'Working…' : 'Analyse photo'}
+            <Button
+              type="submit"
+              size="lg"
+              icon={ScanSearch}
+              loading={busy}
+              loadingText={step === 'analyze' ? 'Analysing…' : 'Saving…'}
+            >
+              Analyse photo
             </Button>
             <p className="text-sm text-ink/80">Results are approximate estimates, not a selling price.</p>
           </div>

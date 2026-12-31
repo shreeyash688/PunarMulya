@@ -99,12 +99,12 @@ export default function CameraCapture({ onCapture, onClose }) {
         </div>
       )}
       <div className="mt-3 flex flex-wrap justify-between gap-3">
-        <Button variant="ghostOnDark" onClick={onClose}>
-          <X size={18} aria-hidden="true" /> Close camera
+        <Button variant="secondary" onClick={onClose} icon={X}>
+          Close camera
         </Button>
         {!error && (
-          <Button variant="onDark" onClick={capture} disabled={!ready}>
-            <Camera size={18} aria-hidden="true" /> Take photo
+          <Button variant="highlight" icon={Camera} onClick={capture} disabled={!ready}>
+            Take photo
           </Button>
         )}
       </div>

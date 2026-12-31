@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSpotlight } from '../lib/motion';
 import { ChevronRight, Store } from 'lucide-react';
 import ShopStatus from './ShopStatus';
-import { Button, ButtonLink, Card, LinkCard } from './ui';
+import { Button, Card, LinkCard } from './ui';
 import { getMyShop } from '../lib/endpoints';
 
 /**
@@ -78,9 +78,9 @@ function RegisterShopCard() {
       <p className="mt-2 text-muted">
         Register your shop to make it visible to people searching for e-waste recyclers.
       </p>
-      <ButtonLink to="/shop" variant="secondary" className="mt-5">
+      <Button to="/shop" variant="secondary" className="mt-5" arrow>
         Register your shop
-      </ButtonLink>
+      </Button>
     </Card>
   );
 }

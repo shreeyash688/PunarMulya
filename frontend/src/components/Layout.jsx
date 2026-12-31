@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { USE_MOCK } from '../lib/config';
 import AccountMenu from './AccountMenu';
 import { preloadMainPages } from '../routes';
-import { LoadingState, SampleBadge } from './ui';
+import { Button, LoadingState, SampleBadge } from './ui';
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', end: true },
@@ -109,17 +109,16 @@ export default function Layout() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <button
+            <Button
               ref={menuButtonRef}
-              type="button"
-              className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/5 md:hidden"
+              variant="secondary"
+              className="md:hidden"
+              icon={menuOpen ? X : Menu}
+              label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               onClick={() => setMenuOpen((open) => !open)}
-            >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
+            />
             <AccountMenu />
           </div>
         </div>
@@ -180,33 +179,92 @@ export default function Layout() {
 function SiteFooter() {
   const year = new Date().getFullYear();
   return (
-    <footer className="pm-footer bg-forest text-ivory">
-      <div className="pm-container flex flex-col gap-8 py-10 md:flex-row md:items-start md:justify-between">
-        <div>
-          <Link to="/" className="inline-flex min-h-11 items-center text-2xl font-bold tracking-tight">
-            PunarMulya
-          </Link>
-          <p className="text-ivory/85">Giving E-Waste a Second Value</p>
-        </div>
-
+    <footer className="pm-footer m-2 overflow-hidden rounded-[24px] text-ivory sm:m-3">
+      <div className="pm-container grid gap-10 pt-12 sm:pt-16 md:grid-cols-2">
         <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-6 gap-y-1">
+          <h2 className="text-sm text-ivory/80">Pages</h2>
+          <ul className="mt-2 flex flex-col">
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
-                <Link to={item.to} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+                <Link to={item.to} className="inline-flex min-h-11 items-center text-xl underline-offset-4 hover:underline">
                   {item.label}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
-      </div>
-      <div className="border-t border-ivory/20">
-        <div className="pm-container flex flex-col gap-1 py-5 text-sm text-ivory/85 sm:flex-row sm:justify-between">
-          <p>Values are approximate estimates, not selling prices.</p>
-          <p className="num">© {year} PunarMulya</p>
+
+        <div className="md:text-right">
+          <p className="text-2xl leading-snug sm:text-3xl">Giving E-Waste a Second Value</p>
+          <p className="mt-3 text-ivory/85">Values are approximate estimates, not selling prices.</p>
+          <p className="num mt-6 text-ivory/85">© {year} PunarMulya</p>
         </div>
       </div>
+
+      <div className="mt-10 px-3 pb-1 sm:mt-14 sm:px-5">
+        <p className="sr-only">PunarMulya</p>
+        <Wordmark />
+      </div>
     </footer>
+  );
+}
+
+/**
+ * The huge "PunarMulya" across the footer. Drawn as SVG text stretched to the
+ * viewBox width, so it always fits the panel and is never clipped sideways.
+ * Ivory fading into the gradient; rises into view the first time it is scrolled to.
+ */
+function Wordmark() {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !('IntersectionObserver' in window)) {
+      setInView(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <svg
+      ref={ref}
+      viewBox="0 0 1000 200"
+      className={`pm-wordmark block h-auto w-full ${inView ? 'pm-wordmark--in' : ''}`}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <linearGradient id="pm-wordmark-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.1" stopColor="#F4F1EA" stopOpacity="0.92" />
+          <stop offset="0.6" stopColor="#F4F1EA" stopOpacity="0.32" />
+          <stop offset="0.95" stopColor="#F4F1EA" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <text
+        x="500"
+        y="146"
+        textAnchor="middle"
+        textLength="990"
+        lengthAdjust="spacingAndGlyphs"
+        fontFamily="Alegreya, Georgia, serif"
+        fontWeight="700"
+        fontSize="192"
+        fill="url(#pm-wordmark-fade)"
+      >
+        PunarMulya
+      </text>
+    </svg>
   );
 }

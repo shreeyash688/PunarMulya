@@ -3,22 +3,7 @@ import { Link } from 'react-router-dom';
 import { Camera, Pencil, Plus, Trash2 } from 'lucide-react';
 import Dialog from '../components/Dialog';
 import DeviceFields from '../components/DeviceForm';
-import {
-  Button,
-  ButtonLink,
-  Card,
-  EmptyState,
-  ErrorState,
-  FormError,
-  LoadingState,
-  PageHeader,
-  SampleBadge,
-  SearchField,
-  SelectField,
-  StatusTag,
-  focusFirstError,
-  Tilt,
-} from '../components/ui';
+import { Button, Card, EmptyState, ErrorState, FormError, LoadingState, PageHeader, SampleBadge, SearchField, SelectField, StatusTag, Tilt, focusFirstError } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
 import { CATEGORY_OPTIONS, EMPTY_DEVICE, deviceSubtitle, deviceToValues, toDevicePayload, validateDevice } from '../lib/devices';
@@ -104,8 +89,8 @@ export default function Inventory() {
       description="Devices you have saved. Scan any of them to estimate the value of their recoverable materials."
       actions={
         state.status === 'ready' && devices.length > 0 ? (
-          <Button onClick={() => openEditor('new')}>
-            <Plus size={18} aria-hidden="true" /> Add device
+          <Button onClick={() => openEditor('new')} icon={Plus}>
+            Add device
           </Button>
         ) : null
       }
@@ -152,12 +137,12 @@ export default function Inventory() {
             message="Add a device to keep track of it, or scan one straight away to see what its materials may be worth."
             action={
               <div className="flex flex-wrap justify-center gap-3">
-                <Button onClick={() => openEditor('new')}>
-                  <Plus size={18} aria-hidden="true" /> Add device
+                <Button onClick={() => openEditor('new')} icon={Plus}>
+                  Add device
                 </Button>
-                <ButtonLink to="/scan" variant="secondary">
-                  <Camera size={18} aria-hidden="true" /> Scan a device
-                </ButtonLink>
+                <Button to="/scan" variant="secondary" icon={Camera}>
+                  Scan a device
+                </Button>
               </div>
             }
           />
@@ -322,15 +307,11 @@ function DeviceCard({ device, scans, totals, onEdit, onDelete }) {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-ink/10 pt-4">
-        <ButtonLink to={`/scan?device=${device.id}`} variant="secondary" className="px-4 py-2">
-          <Camera size={16} aria-hidden="true" /> Scan
-        </ButtonLink>
-        <Button variant="ghost" className="px-4 py-2" onClick={onEdit} aria-label={`Edit ${device.device_name}`}>
-          <Pencil size={16} aria-hidden="true" /> Edit
+        <Button to={`/scan?device=${device.id}`} variant="secondary" icon={Camera}>
+          Scan
         </Button>
-        <Button variant="dangerGhost" className="px-4 py-2" onClick={onDelete} aria-label={`Delete ${device.device_name}`}>
-          <Trash2 size={16} aria-hidden="true" /> Delete
-        </Button>
+        <Button variant="secondary" icon={Pencil} onClick={onEdit} label={`Edit ${device.device_name}`} />
+        <Button variant="secondary" icon={Trash2} className="text-clay" onClick={onDelete} label={`Delete ${device.device_name}`} />
       </div>
     </Card>
   );
@@ -388,11 +369,11 @@ function DeviceDialog({ open, device, onClose, onSaved, onMissing }) {
           }}
         />
         <div className="flex flex-wrap justify-end gap-3">
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" disabled={saving}>
-            {saving ? 'Saving…' : isNew ? 'Add device' : 'Save changes'}
+          <Button type="submit" loading={saving}>
+            {isNew ? 'Add device' : 'Save changes'}
           </Button>
         </div>
       </form>
@@ -453,11 +434,11 @@ function DeleteDialog({ open, device, scanCount, onClose, onDeleted }) {
               </div>
             )}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
-              <Button variant="ghost" onClick={onClose} disabled={deleting}>
+              <Button variant="secondary" onClick={onClose} disabled={deleting}>
                 Cancel
               </Button>
-              <Button variant="danger" onClick={handleDelete} disabled={deleting}>
-                <Trash2 size={16} aria-hidden="true" /> {deleting ? 'Deleting…' : 'Delete device'}
+              <Button variant="danger" icon={Trash2} onClick={handleDelete} loading={deleting} loadingText="Deleting…">
+                Delete device
               </Button>
             </div>
           </>

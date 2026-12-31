@@ -11,6 +11,7 @@ import Recyclers from './pages/Recyclers.jsx';
 import History from './pages/History.jsx';
 import Profile from './pages/Profile.jsx';
 import ScanResult from './pages/ScanResult.jsx';
+import Shop from './pages/Shop.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="recyclers" element={<Recyclers />} />
             <Route path="history" element={<History />} />
             <Route path="profile" element={<Profile />} />
+            <Route path="shop" element={<Shop />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>

@@ -84,7 +84,7 @@ def register_shop_for_user(
 ) -> Recycler:
     """
     Allow an active logged-in user to register their shop.
-    New shop registrations require admin verification.
+    New shop registrations are automatically verified.
     """
 
     user = (
@@ -115,7 +115,7 @@ def register_shop_for_user(
 
     new_shop = Recycler(
         owner_id=user_id,
-        is_verified=False,
+        is_verified=True,
         **filtered_data,
     )
 

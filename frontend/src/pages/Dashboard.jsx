@@ -96,11 +96,11 @@ export default function Dashboard() {
           <li key={to}>
             <Link
               to={to}
-              className="flex min-h-11 w-full items-center gap-3 py-4 text-lg transition-colors duration-150 hover:text-forest"
+              className="fx-slide -mx-3 flex min-h-11 items-center gap-3 px-3 py-4 text-lg transition-colors duration-150 hover:text-forest"
             >
               <Icon size={18} aria-hidden="true" />
               <span className="flex-1">{label}</span>
-              <ChevronRight size={18} aria-hidden="true" />
+              <ChevronRight size={18} className="fx-arrow" aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -115,6 +115,8 @@ export default function Dashboard() {
         {greeting}
         <div className="mt-10 grid gap-10 lg:grid-cols-[2fr_1fr] lg:items-start lg:gap-8">
           <EmptyState
+            lively
+            icon={Camera}
             title="Start with your first scan"
             message="Add a device and a photo. You’ll see the parts we can identify and an approximate value for their recoverable materials."
             action={
@@ -183,7 +185,7 @@ export default function Dashboard() {
               action={<ButtonLink to="/scan">Scan a device</ButtonLink>}
             />
           ) : (
-            <ul className="space-y-4">
+            <ul className="fx-stagger space-y-4">
               {recent.map((s) => (
                 <li key={s.id}>
                   <LinkCard to={`/scans/${s.id}`} padding="p-6">

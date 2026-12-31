@@ -12,6 +12,7 @@ import {
   SearchField,
   SelectField,
   StatusTag,
+  Tilt,
 } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { listDeviceRecyclingRecords, listDevices, listRecyclers, listScans } from '../lib/endpoints';
@@ -286,12 +287,12 @@ function HandoverHistory() {
       {state.partial && (
         <p className="mt-2 text-sm text-clay">Some devices’ handovers couldn’t be loaded, so this list may be incomplete.</p>
       )}
-      <ul className="mt-8 grid gap-4 md:grid-cols-2">
+      <ul className="fx-stagger mt-8 grid gap-4 md:grid-cols-2">
         {state.records.map((r) => {
           const recycler = state.recyclerById[r.recycler_id];
           return (
             <li key={r.id}>
-              <Card as="article" padding="p-6" className="h-full">
+              <Tilt className="h-full"><Card as="article" padding="p-6" className="h-full">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="min-w-0 break-words text-xl font-medium">{state.deviceNames[r.device_id] ?? 'Device'}</h2>
                   <StatusTag status={r.recycling_status} />
@@ -326,7 +327,7 @@ function HandoverHistory() {
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 )}
-              </Card>
+              </Card></Tilt>
             </li>
           );
         })}

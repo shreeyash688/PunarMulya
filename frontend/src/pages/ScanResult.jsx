@@ -17,8 +17,47 @@ import { USE_MOCK } from '../lib/config';
 import { deviceSubtitle } from '../lib/devices';
 import { getDevice, getScan, getScanEstimates } from '../lib/endpoints';
 import { capitalise, componentLabel, formatDate, formatQuantity, percent, rupees } from '../lib/format';
+import { useCountUp } from '../lib/motion';
 import { getPhoto } from '../lib/photoStore';
 import { normaliseDetections } from '../lib/scans';
+
+// Shades of the brand green for the material breakdown, largest share first.
+const SHARE_COLOURS = [
+  'var(--color-forest)',
+  'color-mix(in srgb, var(--color-forest) 72%, white)',
+  'color-mix(in srgb, var(--color-forest) 50%, white)',
+  'color-mix(in srgb, var(--color-forest) 32%, white)',
+  'color-mix(in srgb, var(--color-ink) 22%, white)',
+];
+
+/** Visible ₹ figure that counts up once; screen readers get the final value immediately. */
+function CountUpRupees({ value }) {
+  const shown = useCountUp(value);
+  return (
+    <>
+      <span aria-hidden="true">≈ <span className="whitespace-nowrap">{rupees(shown)}</span></span>
+      <span className="sr-only">≈ {rupees(value)}</span>
+    </>
+  );
+}
+
+/** Stacked bar of each material's share of the estimated value. The table below has the same figures in text. */
+function ShareBar({ shares }) {
+  return (
+    <div className="mt-4" aria-hidden="true">
+      <div className="fx-fill flex h-3 gap-0.5 overflow-hidden rounded-full bg-sage">
+        {shares.map((m) => (
+          <span key={m.id} className="h-full" style={{ width: `${m.share * 100}%`, background: m.colour }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Swatch({ colour }) {
+  if (!colour) return null;
+  return <span className="mr-2 inline-block size-2.5 shrink-0 rounded-full align-middle" style={{ background: colour }} aria-hidden="true" />;
+}
 
 /** Only draws boxes the model actually returned (normalised 0–1 x, y, width, height). */
 function hasBox(d) {
@@ -181,6 +220,15 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
   const boxes = detections.filter(hasBox);
   const total = (estimates ?? []).reduce((sum, e) => sum + (Number(e.estimated_value) || 0), 0);
   const sample = USE_MOCK || scan.model_version === 'sample-data';
+  // Share of the total per material, for the breakdown bar and the colour dots in the table.
+  const shares =
+    total > 0
+      ? [...(estimates ?? [])]
+          .filter((e) => Number(e.estimated_value) > 0)
+          .sort((a, b) => b.estimated_value - a.estimated_value)
+          .map((e, i) => ({ id: e.id, share: e.estimated_value / total, colour: SHARE_COLOURS[Math.min(i, SHARE_COLOURS.length - 1)] }))
+      : [];
+  const colourOf = (id) => shares.find((m) => m.id === id)?.colour;
 
   return (
     <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_1.15fr]">
@@ -197,8 +245,9 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
               {boxes.map((d, i) => (
                 <div
                   key={i}
-                  className="absolute border-2 border-forest"
+                  className="fx-pop absolute border-2 border-forest"
                   style={{
+                    '--delay': `${150 + i * 140}ms`,
                     left: `${d.bbox.x * 100}%`,
                     top: `${d.bbox.y * 100}%`,
                     width: `${d.bbox.width * 100}%`,
@@ -225,7 +274,7 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
           ) : (
             <ul className="mt-4 divide-y divide-ink/10">
               {detections.map((d, i) => (
-                <li key={`${d.component_name}-${i}`} className="py-3">
+                <li key={`${d.component_name}-${i}`} className="fx-reveal py-3" style={{ '--delay': `${150 + i * 140}ms` }}>
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-lg">{componentLabel(d.component_name)}</span>
                     {typeof d.confidence === 'number' && (
@@ -262,7 +311,7 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
                 Estimated recoverable material value
               </h2>
               <p className="num mt-2 text-[2.75rem] leading-none tracking-tight sm:text-6xl">
-                ≈ <span className="whitespace-nowrap">{rupees(total)}</span>
+                <CountUpRupees value={total} />
               </p>
               <p className="mt-4">
                 An approximate figure from reference weights and prices. It is not a selling price or an offer, and recycler
@@ -272,12 +321,16 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
 
             <Card>
               <h2 className="text-2xl">By material</h2>
+              {shares.length > 1 && <ShareBar shares={shares} />}
               {/* Phones: one block per material, so nothing needs sideways scrolling. */}
               <ul className="num mt-4 divide-y divide-ink/10 sm:hidden">
                 {estimates.map((e) => (
                   <li key={e.id} className="py-4">
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-lg">{capitalise(e.material_name)}</span>
+                      <span className="text-lg">
+                        <Swatch colour={shares.length > 1 && colourOf(e.id)} />
+                        {capitalise(e.material_name)}
+                      </span>
                       <span className="whitespace-nowrap text-lg">
                         {e.estimated_value === null ? '—' : `≈ ${rupees(e.estimated_value)}`}
                       </span>
@@ -303,7 +356,10 @@ function CompletedResult({ scan, estimates, estimatesError, photoUrl, onRetry })
                   <tbody className="divide-y divide-ink/10">
                     {estimates.map((e) => (
                       <tr key={e.id}>
-                        <th scope="row" className="px-2 py-3 font-normal">{capitalise(e.material_name)}</th>
+                        <th scope="row" className="px-2 py-3 font-normal">
+                          <Swatch colour={shares.length > 1 && colourOf(e.id)} />
+                          {capitalise(e.material_name)}
+                        </th>
                         <td className="px-2 py-3 text-right">{formatQuantity(e.estimated_quantity, e.quantity_unit)}</td>
                         <td className="px-2 py-3 text-right">{percent(e.recovery_efficiency)}</td>
                         <td className="px-2 py-3 text-right">

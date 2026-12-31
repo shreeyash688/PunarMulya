@@ -17,6 +17,7 @@ import {
   SelectField,
   StatusTag,
   focusFirstError,
+  Tilt,
 } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
@@ -226,9 +227,10 @@ export default function Inventory() {
               />
             </div>
           ) : (
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="fx-stagger mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((device) => (
                 <li key={device.id}>
+                  <Tilt className="h-full">
                   <DeviceCard
                     device={device}
                     scans={state.byDevice.get(device.id) ?? []}
@@ -236,6 +238,7 @@ export default function Inventory() {
                     onEdit={() => openEditor(device)}
                     onDelete={() => openDeleter(device)}
                   />
+                  </Tilt>
                 </li>
               ))}
             </ul>

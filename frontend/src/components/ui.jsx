@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Inbox, LoaderCircle, Search } from 'lucide-react';
+import { useMagnetic, useTilt } from '../lib/motion';
 
 const buttonBase =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-medium transition-[background-color,color,box-shadow,transform] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-medium transition-[background-color,color,box-shadow,transform,translate] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100';
 
 const buttonVariants = {
   primary: 'bg-forest text-white hover:bg-ink',
@@ -19,18 +20,44 @@ export function buttonClass(variant = 'primary', extra = '') {
   return `${buttonBase} ${buttonVariants[variant]} ${extra}`;
 }
 
+// Main green buttons drift slightly toward the cursor (laptops with a mouse only).
 export function Button({ variant = 'primary', className = '', type = 'button', ...props }) {
-  return <button type={type} className={buttonClass(variant, className)} {...props} />;
+  const ref = useRef(null);
+  useMagnetic(ref, variant === 'primary' && !props.disabled);
+  return <button ref={ref} type={type} className={buttonClass(variant, className)} {...props} />;
 }
 
 export function ButtonLink({ variant = 'primary', className = '', ...props }) {
-  return <Link className={buttonClass(variant, className)} {...props} />;
+  const ref = useRef(null);
+  useMagnetic(ref, variant === 'primary');
+  return <Link ref={ref} className={buttonClass(variant, className)} {...props} />;
+}
+
+/**
+ * Dashed outline that follows rounded corners. Put it inside an element with
+ * the "fx-dash" class and a 2px transparent border; on laptop hover the dashes move.
+ * `radius` is the element's outer corner radius in px.
+ */
+export function DashedOutline({ radius = 24, width = 2 }) {
+  const r = radius - width / 2;
+  return (
+    <svg className="fx-dash__line" aria-hidden="true">
+      <rect x={width / 2 - 1} y={width / 2 - 1} width="100%" height="100%" rx={r} ry={r} strokeWidth={width} />
+    </svg>
+  );
 }
 
 const cardBase = 'rounded-3xl border border-ink/8 bg-white';
 
-export function Card({ as: Tag = 'div', className = '', padding = 'p-6 sm:p-8', ...props }) {
-  return <Tag className={`${cardBase} ${padding} ${className}`} {...props} />;
+export const Card = forwardRef(function Card({ as: Tag = 'div', className = '', padding = 'p-6 sm:p-8', ...props }, ref) {
+  return <Tag ref={ref} className={`${cardBase} ${padding} ${className}`} {...props} />;
+});
+
+/** Wraps a card in a very slight 3D tilt toward the cursor (laptops with a mouse only). */
+export function Tilt({ className = '', ...props }) {
+  const ref = useRef(null);
+  useTilt(ref);
+  return <div ref={ref} className={`fx-tilt ${className}`} {...props} />;
 }
 
 /**
@@ -111,10 +138,22 @@ export function LoadingState({ label = 'Loading' }) {
   );
 }
 
-export function EmptyState({ title, message, action }) {
+/** `lively`: animated dashed border and floating icon on laptop hover (used for a first step). */
+export function EmptyState({ title, message, action, icon: Icon = Inbox, lively = false }) {
+  if (lively) {
+    return (
+      <div className="fx-dash rounded-3xl border-2 border-transparent px-6 py-12 text-center text-ink/30">
+        <DashedOutline />
+        <Icon size={28} className="fx-float mx-auto text-forest" aria-hidden="true" />
+        <h2 className="mt-3 text-xl font-medium text-ink">{title}</h2>
+        {message && <p className="mx-auto mt-2 max-w-md text-ink/80">{message}</p>}
+        {action && <div className="mt-6">{action}</div>}
+      </div>
+    );
+  }
   return (
     <div className="rounded-3xl border border-dashed border-ink/25 px-6 py-12 text-center">
-      <Inbox size={28} className="mx-auto text-muted" aria-hidden="true" />
+      <Icon size={28} className="mx-auto text-muted" aria-hidden="true" />
       <h2 className="mt-3 text-xl font-medium">{title}</h2>
       {message && <p className="mx-auto mt-2 max-w-md text-ink/80">{message}</p>}
       {action && <div className="mt-6">{action}</div>}

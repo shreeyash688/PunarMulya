@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Camera, ImageUp, RefreshCw } from 'lucide-react';
 import CameraCapture from './CameraCapture';
-import { Button } from './ui';
+import { Button, DashedOutline } from './ui';
 
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -20,7 +20,7 @@ export function validatePhoto(file) {
   return undefined;
 }
 
-export default function PhotoPicker({ file, onChange, error, onError, disabled = false }) {
+export default function PhotoPicker({ file, onChange, error, onError, disabled = false, scanning = false }) {
   const inputId = useId();
   const errorId = `${inputId}-error`;
   const inputRef = useRef(null);
@@ -93,11 +93,19 @@ export default function PhotoPicker({ file, onChange, error, onError, disabled =
       {hiddenInput}
       {file && previewUrl ? (
         <div>
-          <img
-            src={previewUrl}
-            alt="Selected device photo"
-            className="max-h-80 w-full rounded-2xl bg-ivory object-contain"
-          />
+          <div className="relative overflow-hidden rounded-2xl">
+            <img
+              src={previewUrl}
+              alt="Selected device photo"
+              className="max-h-80 w-full rounded-2xl bg-ivory object-contain"
+            />
+            {/* While the photo is analysed: a glowing line sweeps over it. Purely visual; the steps list announces progress. */}
+            {scanning && (
+              <div className="pm-scan" aria-hidden="true">
+                <div className="pm-scan-sweep" />
+              </div>
+            )}
+          </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="num min-w-0 truncate text-sm text-muted">
               {file.name} · {megabytes(file.size)} MB
@@ -120,12 +128,13 @@ export default function PhotoPicker({ file, onChange, error, onError, disabled =
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
-          className={`rounded-3xl border-2 border-dashed px-5 py-8 text-center ${
-            dragging ? 'border-forest bg-sage' : error ? 'border-clay' : 'border-ink/30'
+          className={`fx-dash rounded-3xl border-2 border-transparent px-5 py-8 text-center ${
+            dragging ? 'bg-sage text-forest' : error ? 'text-clay' : 'text-ink/30'
           }`}
         >
-          <ImageUp size={32} className="mx-auto text-muted" aria-hidden="true" />
-          <p className="mt-3 font-medium">Add a photo of the device</p>
+          <DashedOutline />
+          <ImageUp size={32} className="fx-float mx-auto text-muted" aria-hidden="true" />
+          <p className="mt-3 font-medium text-ink">Add a photo of the device</p>
           <p className="mt-1 text-sm text-muted">JPEG, PNG or WEBP, up to 10 MB. You can also drop a file here.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Button

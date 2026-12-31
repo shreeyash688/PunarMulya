@@ -84,7 +84,7 @@ export default function Profile() {
                 Your devices, scans and handovers are stored in this browser only. Reset to start again with an empty
                 account.
               </p>
-              <Button variant="secondary" className="mt-4 text-clay" onClick={() => setConfirmReset(true)} icon={RotateCcw}>
+              <Button variant="danger" className="mt-4" onClick={() => setConfirmReset(true)} icon={RotateCcw}>
                 Reset sample data
               </Button>
             </Card>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Camera, ChevronRight, ExternalLink, Recycle, ScanSearch } from 'lucide-react';
-import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, SearchField, SelectField, StatusTag, Tilt, segmentClass } from '../components/ui';
+import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, SearchField, SelectField, SegmentSlider, StatusTag, Tilt, segmentClass, useSegmentSlider } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { listDeviceRecyclingRecords, listDevices, listRecyclers, listScans } from '../lib/endpoints';
 import { capitalise, formatDate, rupees } from '../lib/format';
@@ -18,6 +18,7 @@ export default function History() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'handovers' ? 'handovers' : 'scans';
   const tabRefs = useRef({});
+  const segRef = useSegmentSlider(tab);
 
   function selectTab(id, focus = false) {
     setParams(id === 'scans' ? {} : { tab: id }, { replace: true });
@@ -41,7 +42,8 @@ export default function History() {
     <>
       <PageHeader title="History" description="Every scan you have run and every handover you have recorded." />
 
-      <div role="tablist" aria-label="History" className="pm-seg mt-10" onKeyDown={onTabKeyDown}>
+      <div ref={segRef} role="tablist" aria-label="History" className="pm-seg mt-10" onKeyDown={onTabKeyDown}>
+        <SegmentSlider />
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -125,7 +127,7 @@ function ScanHistory() {
       <EmptyState
         title="No scans yet"
         message="Your scans will be listed here after you analyse a device photo."
-        action={<Button to="/scan" icon={Camera}>Scan a device</Button>}
+        action={<Button to="/scan" variant="main" icon={Camera}>Scan a device</Button>}
       />
     );
   }
@@ -261,7 +263,7 @@ function HandoverHistory() {
       <EmptyState
         title="No handovers recorded"
         message="When you give a device to a verified recycler, record it from the recycler’s card to keep track of it here."
-        action={<Button to="/recyclers" arrow>Find a recycler</Button>}
+        action={<Button to="/recyclers" variant="link">Find a recycler</Button>}
       />
     );
   }

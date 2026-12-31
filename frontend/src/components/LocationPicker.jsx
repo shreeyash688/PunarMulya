@@ -65,11 +65,11 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="secondary" icon={LocateFixed} onClick={locateMe} disabled={disabled} loading={locating} loadingText="Finding you…">
+        <Button variant="location" icon={LocateFixed} onClick={locateMe} disabled={disabled} loading={locating} loadingText="Finding you…">
           Use my current location
         </Button>
         <Button
-          variant="secondary"
+          variant="location"
           onClick={() => centre.current && set(centre.current)}
           disabled={disabled}
           aria-describedby="shop-location-centre-hint"
@@ -77,7 +77,7 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
           Pin at map centre
         </Button>
         {value && (
-          <Button variant="secondary" onClick={() => onChange(null)} disabled={disabled} icon={X}>
+          <Button variant="danger" onClick={() => onChange(null)} disabled={disabled} icon={X}>
             Remove pin
           </Button>
         )}

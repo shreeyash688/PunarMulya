@@ -103,7 +103,7 @@ export default function CameraCapture({ onCapture, onClose }) {
           Close camera
         </Button>
         {!error && (
-          <Button variant="highlight" icon={Camera} onClick={capture} disabled={!ready}>
+          <Button variant="main" icon={Camera} onClick={capture} disabled={!ready}>
             Take photo
           </Button>
         )}

@@ -56,7 +56,8 @@ export default function Dashboard() {
             'Welcome'
           )}
         </h1>
-        <Button to="/scan" variant="main" size="lg" icon={Camera}>
+        {/* pm-morph-scan: turns into the Scan page heading during the page transition (index.css). */}
+        <Button to="/scan" variant="main" size="lg" icon={Camera} className="pm-morph-scan">
           Scan a device
         </Button>
       </div>

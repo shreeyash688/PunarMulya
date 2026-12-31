@@ -157,7 +157,7 @@ export default function Scan() {
   if (devicesStatus === 'loading') {
     return (
       <>
-        <PageHeader title="Scan a device" />
+        <PageHeader title="Scan a device" titleClassName="pm-morph-scan" />
         <LoadingState label="Loading your devices" />
       </>
     );
@@ -166,7 +166,7 @@ export default function Scan() {
   if (devicesStatus === 'error') {
     return (
       <>
-        <PageHeader title="Scan a device" />
+        <PageHeader title="Scan a device" titleClassName="pm-morph-scan" />
         <div className="mt-10">
           <ErrorState title="Couldn’t load your devices" message={devicesError} onRetry={loadDevices} />
         </div>
@@ -180,6 +180,7 @@ export default function Scan() {
     <>
       <PageHeader
         title="Scan a device"
+        titleClassName="pm-morph-scan"
         description="Add the device and a photo. We’ll identify visible parts and estimate the value of recoverable materials."
       />
 

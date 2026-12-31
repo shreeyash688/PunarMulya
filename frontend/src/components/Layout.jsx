@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { USE_MOCK } from '../lib/config';
 import AccountMenu from './AccountMenu';
 import { preloadMainPages } from '../routes';
+import { usePageTransitions } from '../lib/pageTransition';
 import { Button, LoadingState, SampleBadge } from './ui';
 
 export const NAV_ITEMS = [
@@ -28,11 +29,6 @@ function navIndex(pathname) {
     item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`),
   );
 }
-
-const WAVE_QUERY = '(min-width: 768px) and (prefers-reduced-motion: no-preference)';
-const FADE_QUERY = '(max-width: 767.98px) and (prefers-reduced-motion: no-preference)';
-// The wave takes 480 ms; this only removes it if its animationend event never arrives.
-const WAVE_MS = 520;
 
 /**
  * Desktop nav whose dark pill flows between tabs. The pill and its trailing droplet live in their own
@@ -124,45 +120,12 @@ function LiquidNav({ pathname }) {
   );
 }
 
-/** Forest-to-sage wave with curved edges that sweeps over the content area. Decorative and never clickable. */
-function PageWave({ wave, onDone }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="pm-wave"
-      data-dir={wave.dir}
-      style={{ top: wave.top, left: wave.left, width: wave.width, height: wave.height }}
-    >
-      <svg className="pm-wave__body" viewBox="0 0 160 100" preserveAspectRatio="none" onAnimationEnd={onDone}>
-        <defs>
-          <linearGradient id={`pm-wave-fill-${wave.id}`} x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#e3ede4" />
-            <stop offset="0.45" stopColor="#8fb39d" />
-            <stop offset="1" stopColor="#1f5c43" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M12 0 H148 C162 22 138 46 152 64 S158 92 148 100 H12 C22 82 2 58 8 40 S4 12 12 0 Z"
-          fill={`url(#pm-wave-fill-${wave.id})`}
-        />
-      </svg>
-    </div>
-  );
-}
-
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { signOut } = useAuth();
   const location = useLocation();
   const menuButtonRef = useRef(null);
   const firstRender = useRef(true);
-  const areaRef = useRef(null);
-  const mainRef = useRef(null);
-  const lastPath = useRef(location.pathname);
-  const pageTimer = useRef(0);
-  // page.mode: 'wave' (tablet and desktop) or 'fade' (phones), kept until the next page change so blocks
-  // that appear later (after data loads) enter the same way; null on the first page and with reduced motion.
-  const [page, setPage] = useState({ mode: null, wave: null });
 
   useEffect(() => {
     setMenuOpen(false);
@@ -170,38 +133,8 @@ export default function Layout() {
 
   useEffect(() => preloadMainPages(), []);
 
-  // Page transition. Runs before paint, after the new page (or its loading state) is already rendered,
-  // so data loading is never held back. Not on the first page load; reduced motion gets nothing.
-  useLayoutEffect(() => {
-    // Same path as before: the first page load (or React re-running the effect), so no transition.
-    if (lastPath.current === location.pathname) return;
-    const index = navIndex(location.pathname);
-    const previous = navIndex(lastPath.current);
-    lastPath.current = location.pathname;
-    const media = (query) => window.matchMedia?.(query).matches ?? false;
-    window.clearTimeout(pageTimer.current);
-    if (media(WAVE_QUERY) && areaRef.current && mainRef.current) {
-      const area = areaRef.current.getBoundingClientRect();
-      const main = mainRef.current.getBoundingClientRect();
-      // Starts just under the header, ends at the bottom of the screen (the page scrolls to the top next).
-      const top = main.top - area.top - 16;
-      const areaTopInPage = area.top + window.scrollY;
-      const height = Math.max(240, Math.min(area.height - top, window.innerHeight - (areaTopInPage + top)));
-      // Towards the clicked tab: right when moving to a tab further right, left when moving back.
-      const dir = index >= 0 && previous >= 0 && index < previous ? 'left' : 'right';
-      setPage((p) => ({
-        mode: 'wave',
-        wave: { id: (p.wave?.id ?? 0) + 1, dir, top, left: main.left - area.left, width: main.width, height },
-      }));
-      pageTimer.current = window.setTimeout(() => setPage((p) => ({ ...p, wave: null })), WAVE_MS);
-    } else if (media(FADE_QUERY)) {
-      setPage({ mode: 'fade', wave: null });
-    } else {
-      setPage({ mode: null, wave: null });
-    }
-  }, [location.pathname]);
-
-  useEffect(() => () => window.clearTimeout(pageTimer.current), []);
+  // Slide between pages with the View Transition API (see lib/pageTransition.js).
+  usePageTransitions(navIndex);
 
   // After moving to another page: start at the top and move focus to the new
   // page's heading, so screen reader and keyboard users know the page changed.
@@ -243,7 +176,7 @@ export default function Layout() {
     // Column layout: page content grows, so the footer sits at the bottom of the screen even on short pages.
     <div className="flex min-h-screen flex-col">
     {/* Positioned and full width: the Dashboard leaves fill this area, above the footer. */}
-    <div ref={areaRef} className="relative flex-1">
+    <div className="relative flex-1">
     <div className="pm-container pb-16 pt-4 md:pt-6">
       <a
         href="#main"
@@ -322,15 +255,12 @@ export default function Layout() {
         )}
       </header>
 
-      <main ref={mainRef} id="main" tabIndex={-1} className="mt-10 outline-none" data-pt={page.mode ?? undefined}>
+      <main id="main" tabIndex={-1} className="mt-10 outline-none">
         <Suspense fallback={<LoadingState label="Loading page" />}>
           <Outlet />
         </Suspense>
       </main>
     </div>
-    {page.wave && (
-      <PageWave key={page.wave.id} wave={page.wave} onDone={() => setPage((p) => ({ ...p, wave: null }))} />
-    )}
     </div>
 
     <SiteFooter />

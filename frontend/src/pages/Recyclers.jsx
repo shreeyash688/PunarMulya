@@ -1,9 +1,8 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { BadgeCheck, LocateFixed, Mail, MapPin, MapPinOff, Navigation, Phone, X } from 'lucide-react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BadgeCheck, LocateFixed, Mail, MapPin, MapPinOff, Navigation, Phone, Star, X } from 'lucide-react';
 import HandoverDialog from '../components/HandoverDialog';
 import {
   Button,
-  Card,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -15,7 +14,8 @@ import {
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
 import { listRecyclers, searchRecyclers } from '../lib/endpoints';
-import { directionsUrl, distanceKm, formatDistance, geolocationErrorMessage, hasCoordinates } from '../lib/geo';
+import { directionsUrl, geolocationErrorMessage, hasCoordinates } from '../lib/geo';
+import { RECOMMEND_RADIUS_KM, aboutDistance, rankCityRecyclers, rankRecyclers } from '../lib/ranking';
 
 // Leaflet is only downloaded when this page is opened.
 const RecyclerMap = lazy(() => import('../components/RecyclerMap'));
@@ -26,11 +26,13 @@ export default function Recyclers() {
   const [activeCity, setActiveCity] = useState(''); // '' = all verified recyclers
   const [state, setState] = useState({ status: 'loading', recyclers: [] });
   const [selectedId, setSelectedId] = useState(null);
+  // Only ever held in memory: never stored or sent to the server.
   const [location, setLocation] = useState(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [handover, setHandover] = useState({ open: false, recycler: null, key: 0 });
   const [notice, setNotice] = useState('');
+  const cityInputRef = useRef(null);
 
   const load = useCallback(async (city) => {
     setState((s) => ({ ...s, status: 'loading' }));
@@ -53,6 +55,9 @@ export default function Recyclers() {
     return () => clearTimeout(t);
   }, [notice]);
 
+  // near: ranked by distance from the user. city: city matches, no distances. all: everything by name.
+  const mode = activeCity ? 'city' : location ? 'near' : 'all';
+
   function handleSearch(event) {
     event.preventDefault();
     const city = cityInput.trim();
@@ -73,8 +78,14 @@ export default function Recyclers() {
   }
 
   function locate() {
+    // Coming back from a city search with a location already known: no need to ask again.
+    if (location && activeCity) {
+      clearSearch();
+      return;
+    }
     if (!navigator.geolocation) {
-      setLocationError('This browser can’t share your location. Search by city instead.');
+      setLocationError('This browser can’t share your location. Type your city below to find recyclers there.');
+      cityInputRef.current?.focus();
       return;
     }
     setLocating(true);
@@ -83,26 +94,61 @@ export default function Recyclers() {
       (pos) => {
         setLocation({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
         setLocating(false);
+        clearSearch();
       },
       (err) => {
-        setLocationError(geolocationErrorMessage(err));
+        setLocationError(
+          err?.code === 1
+            ? 'Location access was blocked, so distances can’t be shown. Type your city below to find recyclers there.'
+            : geolocationErrorMessage(err),
+        );
         setLocating(false);
+        cityInputRef.current?.focus();
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+      // "Update my location" always asks for a fresh position; the first request may reuse one up to a minute old.
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: location ? 0 : 60000 },
     );
   }
 
-  // With a location, nearest first; recyclers without coordinates go last.
-  const recyclers = useMemo(() => {
-    const list = state.recyclers.map((r) => ({
-      ...r,
-      distance: location && hasCoordinates(r) ? distanceKm(location, r) : null,
-    }));
-    if (location) list.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
-    return list;
-  }, [state.recyclers, location]);
-
+  const ranking = useMemo(
+    () =>
+      mode === 'near'
+        ? rankRecyclers(state.recyclers, location)
+        : mode === 'city'
+          ? rankCityRecyclers(state.recyclers)
+          : null,
+    [mode, state.recyclers, location],
+  );
+  const recyclers = ranking ? ranking.ordered : state.recyclers;
+  const recommended = ranking?.recommended ?? [];
+  const others = ranking ? ranking.ordered.filter((r) => !r.rank) : recyclers;
   const onMap = recyclers.filter(hasCoordinates).length;
+
+  // Zoom to the user and the recommended shops; if none is close, to the nearest few.
+  const focusIds = useMemo(() => {
+    if (mode !== 'near') return undefined;
+    const ids = (recommended.length ? recommended : ranking.ordered.filter((r) => r.distance !== null).slice(0, 3)).map(
+      (r) => r.id,
+    );
+    return ids;
+  }, [mode, ranking, recommended]);
+
+  const locateLabel = locating
+    ? 'Finding you…'
+    : mode === 'near'
+      ? 'Update my location'
+      : location
+        ? 'Show recommended near me'
+        : 'Use my location';
+
+  const renderCard = (r) => (
+    <RecyclerCard
+      recycler={r}
+      selected={r.id === selectedId}
+      onShowOnMap={() => setSelectedId(r.id)}
+      onHandover={() => setHandover((h) => ({ open: true, recycler: r, key: h.key + 1 }))}
+    />
+  );
 
   return (
     <>
@@ -121,6 +167,7 @@ export default function Recyclers() {
       <div className="mt-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <form onSubmit={handleSearch} noValidate role="search" className="w-full max-w-xl">
           <SearchField
+            inputRef={cityInputRef}
             id="city-search"
             label="Search by city"
             autoComplete="address-level2"
@@ -138,7 +185,7 @@ export default function Recyclers() {
         <div className="flex flex-col items-start gap-1 lg:items-end">
           <Button variant="secondary" onClick={locate} disabled={locating}>
             <LocateFixed size={18} aria-hidden="true" />
-            {locating ? 'Finding you…' : location ? 'Update my location' : 'Sort by distance from me'}
+            {locateLabel}
           </Button>
           <p className="text-sm text-ink/80">Your location stays in this browser and is not sent to the server.</p>
         </div>
@@ -189,7 +236,8 @@ export default function Recyclers() {
           <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="num">
               {recyclers.length} {recyclers.length === 1 ? 'recycler' : 'recyclers'}
-              {activeCity ? ` matching “${activeCity}”` : ''} · {onMap} on the map
+              {mode === 'city' ? ` matching “${activeCity}”` : ''}
+              {mode === 'near' ? ', nearest first' : ''} · {onMap} on the map
             </p>
             {activeCity && (
               <button type="button" onClick={clearSearch} className="inline-flex min-h-11 items-center gap-1 text-forest underline-offset-4 hover:underline">
@@ -197,8 +245,14 @@ export default function Recyclers() {
               </button>
             )}
           </div>
+          {mode === 'near' && (
+            <p className="mt-2 max-w-prose text-sm text-ink/80">
+              Ranked by straight-line distance from you. Within each 10 km, recyclers that list a phone number or email
+              come first.
+            </p>
+          )}
 
-          <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_1.1fr]">
+          <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_1.1fr]">
             <div
               role="region"
               aria-label="Map of recyclers"
@@ -210,7 +264,8 @@ export default function Recyclers() {
                     recyclers={recyclers}
                     selectedId={selectedId}
                     onSelect={setSelectedId}
-                    userLocation={location}
+                    userLocation={mode === 'near' ? location : null}
+                    focusIds={focusIds}
                   />
                 </Suspense>
               ) : (
@@ -220,18 +275,49 @@ export default function Recyclers() {
               )}
             </div>
 
-            <ul className="space-y-4 lg:order-1">
-              {recyclers.map((r) => (
-                <li key={r.id}>
-                  <RecyclerCard
-                    recycler={r}
-                    selected={r.id === selectedId}
-                    onShowOnMap={() => setSelectedId(r.id)}
-                    onHandover={() => setHandover((h) => ({ open: true, recycler: r, key: h.key + 1 }))}
-                  />
-                </li>
-              ))}
-            </ul>
+            <div className="min-w-0 space-y-8 lg:order-1">
+              {recommended.length > 0 && (
+                <section aria-labelledby="recommended-heading">
+                  <h2 id="recommended-heading" className="text-2xl">
+                    {mode === 'near' ? 'Recommended near you' : `Recommended in ${activeCity}`}
+                  </h2>
+                  <p className="mt-1 text-sm text-ink/80">
+                    {mode === 'near'
+                      ? `${recommended.length === 1 ? 'The closest verified recycler' : `The ${recommended.length} best-placed verified recyclers`} within ${RECOMMEND_RADIUS_KM} km.`
+                      : 'Verified recyclers here that list contact details and a map location come first.'}
+                  </p>
+                  <ol className="mt-4 space-y-4">
+                    {recommended.map((r) => (
+                      <li key={r.id}>{renderCard(r)}</li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+
+              {mode === 'near' && recommended.length === 0 && (
+                <div role="status" className="rounded-3xl border border-ink/8 bg-white p-6">
+                  <h2 className="text-xl font-medium">No verified recyclers within {RECOMMEND_RADIUS_KM} km</h2>
+                  <p className="mt-2 text-muted">
+                    {ranking.nearest
+                      ? `The nearest ones are listed below, starting with one ${aboutDistance(ranking.nearest.distance)}.`
+                      : 'None of the verified recyclers has a map location yet, so distances can’t be worked out.'}
+                  </p>
+                </div>
+              )}
+
+              {others.length > 0 && (
+                <section aria-labelledby="others-heading">
+                  <h2 id="others-heading" className={mode === 'near' || recommended.length ? 'text-2xl' : 'sr-only'}>
+                    {recommended.length ? 'More recyclers' : mode === 'near' ? 'Nearest recyclers' : 'Recyclers'}
+                  </h2>
+                  <ul className={`space-y-4 ${mode === 'near' || recommended.length ? 'mt-4' : ''}`}>
+                    {others.map((r) => (
+                      <li key={r.id}>{renderCard(r)}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           </div>
         </>
       )}
@@ -252,15 +338,38 @@ export default function Recyclers() {
 
 function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
   const mapped = hasCoordinates(r);
+  // Recommended: light yellow with a mustard border. Selected on the map: green border, background kept.
+  const background = r.rank ? 'bg-mustard-tint' : 'bg-white';
+  const border = selected ? 'border-forest ring-1 ring-forest' : r.rank ? 'border-mustard' : 'border-ink/8';
   return (
-    <Card as="article" padding="p-6" className={selected ? 'ring-2 ring-forest' : ''}>
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 break-words text-xl font-medium">{r.name}</h2>
-        {r.is_verified && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sage px-3 py-0.5 text-sm text-forest">
-            <BadgeCheck size={14} aria-hidden="true" /> Verified
-          </span>
-        )}
+    <article className={`rounded-3xl border p-6 ${background} ${border}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 items-start gap-3">
+          {r.rank && (
+            <span
+              className="num grid size-8 shrink-0 place-items-center rounded-full bg-mustard font-bold text-ink"
+              aria-hidden="true"
+            >
+              {r.rank}
+            </span>
+          )}
+          <h3 className="min-w-0 break-words text-xl font-medium">
+            {r.rank && <span className="sr-only">Recommended {r.rank}: </span>}
+            {r.name}
+          </h3>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {r.rank && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-mustard px-2.5 py-0.5 text-sm text-ink" aria-hidden="true">
+              <Star size={13} aria-hidden="true" /> Recommended
+            </span>
+          )}
+          {r.is_verified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-sage px-3 py-0.5 text-sm text-forest">
+              <BadgeCheck size={14} aria-hidden="true" /> Verified
+            </span>
+          )}
+        </div>
       </div>
       <p className="mt-1 text-muted">
         {r.address}, {r.city}, {r.state}
@@ -270,7 +379,7 @@ function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
         {r.distance != null && (
           <span className="num inline-flex items-center gap-1.5">
-            <MapPin size={16} className="text-muted" aria-hidden="true" /> {formatDistance(r.distance)} away
+            <MapPin size={16} className="text-muted" aria-hidden="true" /> {aboutDistance(r.distance)}
           </span>
         )}
         {r.contact_number && (
@@ -311,6 +420,6 @@ function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
           Record a handover
         </Button>
       </div>
-    </Card>
+    </article>
   );
 }

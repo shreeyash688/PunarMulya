@@ -10,15 +10,24 @@ const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // CSS markers instead of Leaflet's default PNGs (which break under bundlers).
-const markerIcon = (selected) =>
-  L.divIcon({
-    className: '',
-    html: `<span class="pm-marker${selected ? ' pm-marker--selected' : ''}"></span>`,
-    iconSize: [26, 26],
-    iconAnchor: [13, 26],
-    popupAnchor: [0, -24],
-  });
+const markerIcon = (selected, rank) =>
+  rank
+    ? L.divIcon({
+        className: '',
+        html: `<span class="pm-marker pm-marker--recommended${selected ? ' pm-marker--active' : ''}"><span class="pm-marker__rank">${rank}</span></span>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 32],
+        popupAnchor: [0, -30],
+      })
+    : L.divIcon({
+        className: '',
+        html: `<span class="pm-marker${selected ? ' pm-marker--selected' : ''}"></span>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 26],
+        popupAnchor: [0, -24],
+      });
 
+/** Fits the map to the given points, plus the user's location when known. */
 function FitToMarkers({ points, userLocation }) {
   const map = useMap();
   const key = JSON.stringify([points, userLocation]);
@@ -47,11 +56,16 @@ function FocusSelected({ recycler, markerRefs }) {
   return null;
 }
 
-/** Map of recyclers that have coordinates. The list beside it remains the complete, accessible view. */
-export default function RecyclerMap({ recyclers, selectedId, onSelect, userLocation }) {
+/**
+ * Map of recyclers that have coordinates. The list beside it remains the complete, accessible view.
+ * `focusIds`: when given, the map zooms to just these recyclers (and the user) instead of all of them.
+ * A recycler with a `rank` gets a numbered mustard pin.
+ */
+export default function RecyclerMap({ recyclers, selectedId, onSelect, userLocation, focusIds }) {
   const markerRefs = useRef({});
   const mapped = useMemo(() => recyclers.filter(hasCoordinates), [recyclers]);
-  const points = mapped.map((r) => [r.latitude, r.longitude]);
+  const focused = focusIds ? mapped.filter((r) => focusIds.includes(r.id)) : mapped;
+  const points = focused.map((r) => [r.latitude, r.longitude]);
   const selected = mapped.find((r) => r.id === selectedId) ?? null;
 
   return (
@@ -83,15 +97,17 @@ export default function RecyclerMap({ recyclers, selectedId, onSelect, userLocat
         <Marker
           key={r.id}
           position={[r.latitude, r.longitude]}
-          icon={markerIcon(r.id === selectedId)}
-          title={r.name}
-          alt={r.name}
+          icon={markerIcon(r.id === selectedId, r.rank)}
+          title={r.rank ? `Recommended ${r.rank}: ${r.name}` : r.name}
+          alt={r.rank ? `Recommended ${r.rank}: ${r.name}` : r.name}
+          zIndexOffset={r.rank ? 1000 - r.rank : 0}
           ref={(m) => {
             if (m) markerRefs.current[r.id] = m;
           }}
           eventHandlers={{ click: () => onSelect(r.id) }}
         >
           <Popup>
+            {r.rank && <span className="block text-sm">Recommended {r.rank}</span>}
             <strong className="block text-base">{r.name}</strong>
             <span className="block">{r.address}</span>
             <span className="block">

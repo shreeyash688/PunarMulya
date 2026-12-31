@@ -210,7 +210,7 @@ export function SelectField({ id, label, hint, error, options, placeholder = 'Ch
 }
 
 /** Search box with a visible label, a leading icon, optional error text and an optional button beside it. */
-export function SearchField({ id, label, error, hint, action, className = '', ...inputProps }) {
+export function SearchField({ id, label, error, hint, action, inputRef, className = '', ...inputProps }) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   return (
@@ -231,6 +231,7 @@ export function SearchField({ id, label, error, hint, action, className = '', ..
             aria-hidden="true"
           />
           <input
+            ref={inputRef}
             id={id}
             type="search"
             aria-invalid={error ? true : undefined}

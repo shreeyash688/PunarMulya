@@ -78,7 +78,7 @@ export default function Register() {
       footer={
         <p>
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-forest underline underline-offset-4">
+          <Link to="/login" className="inline-flex min-h-11 items-center font-medium text-forest underline underline-offset-4">
             Sign in
           </Link>
         </p>

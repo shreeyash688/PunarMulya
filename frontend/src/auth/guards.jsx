@@ -3,9 +3,9 @@ import { useAuth } from './AuthProvider';
 import { Button, ErrorState, FullPageMessage, LoadingState } from '../components/ui';
 import AuthShell from '../components/AuthShell';
 
-function FullPageLoading({ label }) {
+export function FullPageLoading({ label }) {
   return (
-    <div className="grid min-h-screen place-items-center px-4">
+    <div className="pm-container grid min-h-screen place-items-center">
       <LoadingState label={label} />
     </div>
   );

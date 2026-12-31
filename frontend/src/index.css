@@ -9,12 +9,15 @@
   --color-forest: #1f5c43;
   --color-sage: #e3ede4;
   --color-mustard: #f2cc5c;
+  --color-mustard-tint: #fdf3d4;
   --color-clay: #a8432a;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Keep the page edges still when moving between short and long pages. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -128,9 +131,65 @@
   box-shadow: 0 2px 6px rgba(28, 30, 26, 0.35);
 }
 
+/* Selected pin (shop pin in the registration form, or the recycler chosen from the list). */
 .pm-marker--selected {
+  background: var(--color-ink);
+}
+
+/* Recommended recycler: mustard pin with its rank number. */
+.pm-marker--recommended {
+  position: relative;
+  width: 32px;
+  height: 32px;
   background: var(--color-mustard);
   border-color: var(--color-ink);
+  border-width: 2px;
+}
+
+.pm-marker--recommended.pm-marker--active {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--color-ink);
+}
+
+.pm-marker__rank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform: rotate(45deg); /* undo the teardrop's rotation so the number is upright */
+  color: var(--color-ink);
+  font: 700 15px/1 var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* One container for every page: nav, headings, dividers and content share these edges. */
+.pm-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+@media (min-width: 640px) {
+  .pm-container {
+    padding-inline: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .pm-container {
+    padding-inline: 32px;
+  }
+}
+@media (min-width: 1440px) {
+  .pm-container {
+    padding-inline: 48px;
+  }
+}
+
+/* Map zoom buttons: 44px touch targets. Extra specificity because leaflet.css loads later. */
+.leaflet-container .leaflet-bar.leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
 }
 
 .leaflet-container {

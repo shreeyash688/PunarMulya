@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { USE_MOCK } from '../lib/config';
 import AccountMenu from './AccountMenu';
-import { SampleBadge } from './ui';
+import { preloadMainPages } from '../routes';
+import { LoadingState, SampleBadge } from './ui';
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', end: true },
@@ -31,6 +32,8 @@ export default function Layout() {
     setMenuOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => preloadMainPages(), []);
+
   // After moving to another page: start at the top and move focus to the new
   // page's heading, so screen reader and keyboard users know the page changed.
   useEffect(() => {
@@ -39,10 +42,18 @@ export default function Layout() {
       return;
     }
     window.scrollTo(0, 0);
-    const frame = requestAnimationFrame(() => {
-      const target = document.querySelector('#main h1') ?? document.getElementById('main');
-      target?.focus({ preventScroll: true });
-    });
+    // A page that is still downloading has no heading yet: wait for it (up to ~1 s), then fall back to <main>.
+    let frame;
+    let tries = 0;
+    const focusHeading = () => {
+      const heading = document.querySelector('#main h1');
+      if (heading || tries++ > 60) {
+        (heading ?? document.getElementById('main'))?.focus({ preventScroll: true });
+        return;
+      }
+      frame = requestAnimationFrame(focusHeading);
+    };
+    frame = requestAnimationFrame(focusHeading);
     return () => cancelAnimationFrame(frame);
   }, [location.pathname]);
 
@@ -60,7 +71,7 @@ export default function Layout() {
   }, [menuOpen]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6 md:pt-6 lg:px-8">
+    <div className="pm-container pb-16 pt-4 md:pt-6">
       <a
         href="#main"
         className="sr-only rounded-full bg-ink px-4 py-2 text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
@@ -69,7 +80,7 @@ export default function Layout() {
       </a>
 
       {USE_MOCK && (
-        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-sm text-ink/80">
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/80">
           <SampleBadge>Sample mode</SampleBadge>
           Sign-in and data are simulated and stay in this browser.
         </p>
@@ -77,7 +88,7 @@ export default function Layout() {
 
       <header className="relative rounded-[2rem] border border-ink/8 bg-white py-2 pl-5 pr-2">
         <div className="flex items-center justify-between gap-3">
-          <Link to="/" className="text-2xl font-bold tracking-tight">
+          <Link to="/" className="inline-flex min-h-11 items-center text-2xl font-bold tracking-tight">
             PunarMulya
           </Link>
 
@@ -150,7 +161,9 @@ export default function Layout() {
       </header>
 
       <main id="main" tabIndex={-1} className="mt-10 outline-none">
-        <Outlet />
+        <Suspense fallback={<LoadingState label="Loading page" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

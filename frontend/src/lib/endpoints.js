@@ -1,17 +1,17 @@
 // Thin wrappers over /api/v1. Trailing slashes match the backend routes exactly.
-import { api } from './api';
+import { api, cachedGet } from './api';
 
 const data = (promise) => promise.then((response) => response.data);
 
 // Devices
-export const listDevices = () => data(api.get('/devices/'));
+export const listDevices = () => data(cachedGet('/devices/'));
 export const getDevice = (id) => data(api.get(`/devices/${id}`));
 export const createDevice = (payload) => data(api.post('/devices/', payload));
 export const updateDevice = (id, payload) => data(api.put(`/devices/${id}`, payload));
 export const deleteDevice = (id) => data(api.delete(`/devices/${id}`));
 
 // Scans
-export const listScans = () => data(api.get('/scans/'));
+export const listScans = () => data(cachedGet('/scans/'));
 export const getScan = (id) => data(api.get(`/scans/${id}`));
 export const createScan = (deviceId) => data(api.post('/scans/', { device_id: deviceId }));
 
@@ -23,9 +23,8 @@ export function analyzeScan(id, file) {
 }
 
 // Recyclers (the backend only returns verified recyclers to users)
-export const listRecyclers = () => data(api.get('/recyclers/'));
+export const listRecyclers = () => data(cachedGet('/recyclers/'));
 export const searchRecyclers = (city) => data(api.get('/recyclers/search', { params: { city } }));
-export const getRecycler = (id) => data(api.get(`/recyclers/${id}`));
 
 // Shop registration. A new shop starts unverified; only an administrator can verify it.
 export const registerShop = (payload) => data(api.post('/recyclers/register-shop', payload));

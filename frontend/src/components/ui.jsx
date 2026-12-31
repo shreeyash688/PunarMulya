@@ -210,7 +210,7 @@ export function SelectField({ id, label, hint, error, options, placeholder = 'Ch
 }
 
 /** Search box with a visible label, a leading icon, optional error text and an optional button beside it. */
-export function SearchField({ id, label, error, hint, action, className = '', ...inputProps }) {
+export function SearchField({ id, label, error, hint, action, inputRef, className = '', ...inputProps }) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   return (
@@ -231,6 +231,7 @@ export function SearchField({ id, label, error, hint, action, className = '', ..
             aria-hidden="true"
           />
           <input
+            ref={inputRef}
             id={id}
             type="search"
             aria-invalid={error ? true : undefined}
@@ -264,7 +265,7 @@ export function FormError({ children }) {
 export function FullPageMessage({ title, message, action }) {
   useDocumentTitle(title);
   return (
-    <div className="grid min-h-screen place-items-center px-4">
+    <div className="pm-container grid min-h-screen place-items-center">
       <div className="max-w-md text-center">
         <h1 className="text-[2.25rem] leading-[1.1] tracking-[-0.02em]">{title}</h1>
         {message && <p className="mt-3 text-ink/80">{message}</p>}

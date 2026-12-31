@@ -6,7 +6,7 @@
 export default function LeavesBackdrop() {
   return (
     <div className="pm-leaves" aria-hidden="true">
-      <img src="/leaves.webp" alt="" width="698" height="698" decoding="async" draggable="false" />
+      <img src="/leaves.webp" alt="" width="698" height="698" decoding="async" fetchpriority="low" draggable="false" />
     </div>
   );
 }

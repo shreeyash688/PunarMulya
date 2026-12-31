@@ -1,19 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, ExternalLink } from 'lucide-react';
-import {
-  Button,
-  ButtonLink,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  PageHeader,
-  SearchField,
-  SelectField,
-  StatusTag,
-  Tilt,
-} from '../components/ui';
+import { Camera, ChevronRight, ExternalLink, Recycle, ScanSearch } from 'lucide-react';
+import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, SearchField, SelectField, StatusTag, Tilt, segmentClass } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { listDeviceRecyclingRecords, listDevices, listRecyclers, listScans } from '../lib/endpoints';
 import { capitalise, formatDate, rupees } from '../lib/format';
@@ -21,8 +9,8 @@ import { fetchScanTotals } from '../lib/inventory';
 import { SCAN_STATUSES, partsSummary } from '../lib/scans';
 
 const TABS = [
-  { id: 'scans', label: 'Scans' },
-  { id: 'handovers', label: 'Handovers' },
+  { id: 'scans', label: 'Scans', icon: ScanSearch },
+  { id: 'handovers', label: 'Handovers', icon: Recycle },
 ];
 const PAGE_SIZE = 10;
 
@@ -53,7 +41,7 @@ export default function History() {
     <>
       <PageHeader title="History" description="Every scan you have run and every handover you have recorded." />
 
-      <div role="tablist" aria-label="History" className="mt-10 inline-flex rounded-full border border-ink/8 bg-white p-1" onKeyDown={onTabKeyDown}>
+      <div role="tablist" aria-label="History" className="pm-seg mt-10" onKeyDown={onTabKeyDown}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -67,10 +55,9 @@ export default function History() {
             aria-controls={`panel-${t.id}`}
             tabIndex={tab === t.id ? 0 : -1}
             onClick={() => selectTab(t.id)}
-            className={`inline-flex min-h-11 items-center rounded-full px-5 transition-colors duration-150 ${
-              tab === t.id ? 'bg-ink text-white' : 'text-muted hover:text-ink'
-            }`}
+            className={segmentClass(tab === t.id)}
           >
+            <t.icon size={18} aria-hidden="true" />
             {t.label}
           </button>
         ))}
@@ -138,7 +125,7 @@ function ScanHistory() {
       <EmptyState
         title="No scans yet"
         message="Your scans will be listed here after you analyse a device photo."
-        action={<ButtonLink to="/scan">Scan a device</ButtonLink>}
+        action={<Button to="/scan" icon={Camera}>Scan a device</Button>}
       />
     );
   }
@@ -274,7 +261,7 @@ function HandoverHistory() {
       <EmptyState
         title="No handovers recorded"
         message="When you give a device to a verified recycler, record it from the recycler’s card to keep track of it here."
-        action={<ButtonLink to="/recyclers">Find a recycler</ButtonLink>}
+        action={<Button to="/recyclers" arrow>Find a recycler</Button>}
       />
     );
   }

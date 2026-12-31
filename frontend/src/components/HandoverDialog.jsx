@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Recycle } from 'lucide-react';
 import Dialog from './Dialog';
 import { Button, FormError, LoadingState, SelectField, TextField, fieldClass, focusFirstError } from './ui';
 import { apiErrorMessage } from '../lib/api';
@@ -138,11 +139,11 @@ export default function HandoverDialog({ open, recycler, onClose, onCreated }) {
             )}
           </div>
           <div className="flex flex-wrap justify-end gap-3">
-            <Button variant="ghost" onClick={onClose} disabled={saving}>
+            <Button variant="secondary" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? 'Saving…' : 'Record handover'}
+            <Button type="submit" icon={Recycle} loading={saving}>
+              Record handover
             </Button>
           </div>
         </form>

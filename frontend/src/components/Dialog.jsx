@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import { Button } from './ui';
 
 /**
  * Modal built on <dialog>: the browser handles focus trapping, Escape and
@@ -44,14 +45,7 @@ export default function Dialog({ open, onClose, title, description, children, di
               {title}
             </h2>
             {dismissible && (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/5"
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
+              <Button variant="secondary" icon={X} label="Close" className="shrink-0" onClick={onClose} />
             )}
           </div>
           {description && (

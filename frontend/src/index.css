@@ -61,15 +61,14 @@
 }
 
 /*
- * Dashboard leaves. A fixed layer behind everything (z-index -1 sits above the
- * page gradient, below all content). The whole image stays on screen with a
- * small gap from the right and bottom edges. The wrapper clips anything that
- * could overflow, so it never causes sideways scrolling. The image keeps its
- * square shape: width is set, height follows.
+ * Dashboard leaves: a faint layer behind the greeting and summary card
+ * (z-index -1 inside that band, below its content). The wrapper clips
+ * anything that could overflow, so it never causes sideways scrolling.
+ * The image keeps its square shape.
  */
 .pm-leaves {
-  /* Fills the page area above the footer (Layout's content wrapper is the
-     positioned ancestor), so the leaves never sit on top of the footer. */
+  /* Fills the Dashboard's top band (greeting and summary card, its positioned
+     ancestor), so the leaves stay faint behind rows 1 and 2 only. */
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -81,10 +80,10 @@
 .pm-leaves__art {
   position: absolute;
   aspect-ratio: 1;
-  /* Phones */
-  width: 90vw;
-  right: 4vw;
-  bottom: 3vw;
+  /* Phones: behind the lower part of the summary card */
+  width: min(85vw, 420px);
+  right: -8vw;
+  bottom: -6%;
   --leaves-opacity: 0.1;
   /* Follows the cursor gently on laptops (set from LeavesBackdrop). */
   transition: translate 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -109,55 +108,23 @@
 .pm-leaf--dark {
   color: var(--color-forest);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .pm-leaf {
-    animation: pm-drift var(--drift, 18s) ease-in-out var(--delay, 0s) infinite;
-  }
-}
-@keyframes pm-drift {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(var(--r, 0deg));
-  }
-  25% {
-    transform: translate(14px, -18px) rotate(calc(var(--r, 0deg) + 28deg));
-  }
-  50% {
-    transform: translate(-6px, -34px) rotate(calc(var(--r, 0deg) - 12deg));
-  }
-  75% {
-    transform: translate(-16px, -12px) rotate(calc(var(--r, 0deg) + 16deg));
-  }
-}
-
-/* Tablets */
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .pm-leaves__art {
-    width: 60vw;
-    right: 3vw;
-    bottom: 2.5vw;
-    --leaves-opacity: 0.12;
+    width: min(60vw, 440px);
+    right: 2vw;
+    --leaves-opacity: 0.11;
   }
 }
 
-/*
- * Laptops and up: gap of 24–56px, growing with the screen. On short laptop
- * screens the size is also capped by height, so the leaves stay in the lower
- * part of the page instead of reaching up behind the page title.
- */
+/* Laptops and up: as tall as the band, just left of the mustard panel. */
 @media (min-width: 1024px) {
   .pm-leaves__art {
-    width: min(clamp(420px, 38vw, 560px), 62vh);
-    right: clamp(24px, 3vw, 56px);
-    bottom: clamp(16px, 2vw, 40px);
-    --leaves-opacity: 0.15;
-  }
-}
-
-/* Short, wide screens (phones in landscape): stop the leaves filling the whole height. */
-@media (orientation: landscape) and (max-height: 540px) {
-  .pm-leaves__art {
-    width: min(60vw, 75vh);
+    width: auto;
+    height: 112%;
+    top: -6%;
+    bottom: auto;
+    right: 30rem;
+    --leaves-opacity: 0.13;
   }
 }
 
@@ -538,7 +505,174 @@
   }
 }
 
-/* Footer on deep forest: focus rings switch to ivory so they stay visible. */
+/*
+ * Buttons (Button in components/ui.jsx). 10px corners, 1.5px ink border and a
+ * solid 2px shadow with no blur. Hover lifts 1px (the shadow grows so its base
+ * stays put); press moves down onto the shadow. In the components layer so
+ * spacing utilities such as w-full or mt-4 still apply.
+ */
+@layer components {
+  .pm-btn {
+    --btn-bg: var(--color-forest);
+    --btn-fg: var(--color-ivory);
+    position: relative;
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1.1rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 10px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    box-shadow: 2px 2px 0 0 var(--color-ink);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out,
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+  .pm-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 0 var(--color-ink);
+  }
+  .pm-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 0 var(--color-ink);
+  }
+  .pm-btn:focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 3px;
+    border-radius: 10px;
+  }
+
+  .pm-btn--primary {
+    --btn-bg: var(--color-forest);
+    --btn-fg: var(--color-ivory);
+  }
+  .pm-btn--secondary {
+    --btn-bg: #fff;
+    --btn-fg: var(--color-ink);
+  }
+  .pm-btn--secondary:hover {
+    --btn-bg: var(--color-ivory);
+  }
+  .pm-btn--dark {
+    --btn-bg: var(--color-ink);
+    --btn-fg: var(--color-ivory);
+  }
+  .pm-btn--highlight {
+    --btn-bg: var(--color-mustard);
+    --btn-fg: var(--color-ink);
+  }
+  .pm-btn--danger {
+    --btn-bg: var(--color-clay);
+    --btn-fg: var(--color-ivory);
+  }
+
+  .pm-btn--lg {
+    min-height: 3.25rem;
+    padding: 0.7rem 1.5rem;
+    font-size: 1.125rem;
+  }
+  /* Icon-only: a 44px square with an accessible label. */
+  .pm-btn--icon {
+    width: 2.75rem;
+    padding: 0;
+  }
+  .pm-btn__arrow {
+    transition: translate 150ms ease-out;
+  }
+  .pm-btn:hover .pm-btn__arrow {
+    translate: 2px 0;
+  }
+
+  /* Disabled: flat and grey. A loading button keeps its colours, just stops moving. */
+  .pm-btn:disabled,
+  .pm-btn[aria-busy="true"] {
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  .pm-btn:disabled:not([aria-busy="true"]) {
+    --btn-bg: #e4e1da;
+    --btn-fg: #5f5e58;
+    border-color: #b9b6ae;
+  }
+  .pm-btn[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  /* Segmented control: same border and shadow as buttons; the chosen part is forest. */
+  .pm-seg {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 2px 2px 0 0 var(--color-ink);
+  }
+  .pm-seg__item {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 8px;
+    color: var(--color-ink);
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+  .pm-seg__item:hover {
+    background: var(--color-ivory);
+  }
+  .pm-seg__item--on,
+  .pm-seg__item--on:hover {
+    background: var(--color-forest);
+    color: var(--color-ivory);
+  }
+  .pm-seg__item:focus-visible {
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+}
+
+/*
+ * Footer: a large rounded panel. Very dark green at the top, forest in the
+ * middle and a soft sage glow with a little mustard warmth at the bottom.
+ */
+.pm-footer {
+  background:
+    radial-gradient(75% 60% at 50% 120%, rgb(201 228 208 / 0.6), transparent 72%),
+    radial-gradient(45% 40% at 80% 115%, rgb(242 204 92 / 0.3), transparent 70%),
+    linear-gradient(180deg, #10241b 0%, #1f5c43 58%, #3a7258 100%);
+}
+/* Focus rings switch to ivory so they stay visible on the dark panel. */
 .pm-footer :focus-visible {
   outline-color: var(--color-ivory);
+}
+/* The wordmark rises gently into view once it is scrolled to (class set in Layout). */
+@media (prefers-reduced-motion: no-preference) {
+  .pm-wordmark {
+    opacity: 0;
+    translate: 0 28px;
+    transition:
+      opacity 900ms ease-out,
+      translate 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .pm-wordmark--in {
+    opacity: 1;
+    translate: 0 0;
+  }
 }

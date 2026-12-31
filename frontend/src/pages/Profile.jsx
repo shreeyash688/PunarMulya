@@ -56,11 +56,11 @@ export default function Profile() {
           <p className="mt-6 text-sm text-muted">Changing your name or email isn’t available yet.</p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button variant="secondary" onClick={reloadProfile}>
-              <RefreshCw size={16} aria-hidden="true" /> Refresh
+            <Button variant="secondary" onClick={reloadProfile} icon={RefreshCw}>
+              Refresh
             </Button>
-            <Button variant="ghost" onClick={signOut}>
-              <LogOut size={16} aria-hidden="true" /> Sign out
+            <Button variant="secondary" onClick={signOut} icon={LogOut}>
+              Sign out
             </Button>
           </div>
         </Card>
@@ -84,8 +84,8 @@ export default function Profile() {
                 Your devices, scans and handovers are stored in this browser only. Reset to start again with an empty
                 account.
               </p>
-              <Button variant="dangerGhost" className="mt-4" onClick={() => setConfirmReset(true)}>
-                <RotateCcw size={16} aria-hidden="true" /> Reset sample data
+              <Button variant="secondary" className="mt-4 text-clay" onClick={() => setConfirmReset(true)} icon={RotateCcw}>
+                Reset sample data
               </Button>
             </Card>
           )}
@@ -96,7 +96,7 @@ export default function Profile() {
         <Dialog open={confirmReset} onClose={() => setConfirmReset(false)} title="Reset sample data?">
           <p>All sample devices, scans, estimates and handovers in this browser will be deleted, and you will be signed out.</p>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
-            <Button variant="ghost" onClick={() => setConfirmReset(false)}>
+            <Button variant="secondary" onClick={() => setConfirmReset(false)}>
               Cancel
             </Button>
             <Button variant="danger" onClick={handleReset}>

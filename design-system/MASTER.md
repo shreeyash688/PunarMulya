@@ -50,7 +50,7 @@ rebuilding buttons, cards, fields or states by hand.
 ### Shape and layout
 
 - Layout follows the screenshots in `frontend/design/`.
-- Pill-shaped nav items and buttons (`rounded-full`).
+- Pill-shaped nav items (`rounded-full`). Buttons have their own shape: see section 2b.
 - Rounded cards (`rounded-3xl`); header, auth card and dialogs `rounded-[2rem]`.
 - Lucide icons only, `aria-hidden` when next to a text label.
 - Max content width `max-w-6xl`, responsive down to 360px.
@@ -60,7 +60,7 @@ rebuilding buttons, cards, fields or states by hand.
 ## 2. Minimal surfaces
 
 - **Flat surfaces.** Cards, header, dialogs, white lists and the map frame have a 1px `border-ink/8` and no shadow.
-- The only shadows allowed: the account menu (`0 8px 24px rgba(28,30,26,0.05)`) and map pins (so they stand out on the map).
+- The only shadows allowed: the account menu (`0 8px 24px rgba(28,30,26,0.05)`), map pins (so they stand out on the map), and the solid offset shadow on buttons and the segmented control (section 2b).
 - **Spacing:**
   - Page header to content: 40px (`mt-10`)
   - Between sections: 32px or more
@@ -68,6 +68,33 @@ rebuilding buttons, cards, fields or states by hand.
   - Lists of cards: 16px (`gap-4` / `space-y-4`)
   - Card padding: `p-6 sm:p-8`; dense list cards (inventory, recyclers, handovers, recent scans) use `p-6`
 - **Wording:** plain and specific. No marketing phrases, no emojis, no filler text. Values are always called approximate estimates, never a selling price or offer.
+
+---
+
+## 2b. Buttons, segmented control and footer
+
+This replaces the earlier pill-button rule. One component, `Button` in `ui.jsx`, is used for every button and
+button-styled link (pass `to` for a link). Styles are `.pm-btn` in `src/index.css`.
+
+- **Shape:** 10px corners, 1.5px ink border, solid 2px bottom-right ink shadow, no blur.
+- **Hover:** lifts 1px (the shadow grows to 3px so its base stays put). **Press:** moves down 2px and the shadow disappears.
+- **Variants:**
+
+| Variant | Use | Colours |
+|---------|-----|---------|
+| `primary` | The main action on a screen | forest, ivory text |
+| `secondary` | Other actions, Cancel, icon-only buttons | white, ink text |
+| `dark` | Strong neutral action | ink, ivory text |
+| `highlight` | Stand-out action on dark backgrounds (camera "Take photo") | mustard, ink text |
+| `danger` | Confirming a destructive action | clay, ivory text |
+
+- **Disabled:** flat and grey (no shadow, no movement). **Loading** (`loading`, `loadingText`): spinner plus "Saving…", "Analysing…", "Signing in…" and so on; the button keeps its colour and blocks clicks.
+- **Icons:** Lucide via the `icon` prop; `arrow` adds an arrow after the text for forward actions (sign in, continue, find a recycler). A destructive trigger that only opens a confirmation is `secondary` with clay text and icon.
+- **Icon-only:** pass `label` and no text. It becomes a 44px square with that label as its accessible name and tooltip (menu toggle, dialog close, inventory edit/delete).
+- **Sizes:** default 44px tall; `size="lg"` 52px for the main form submit and the page's main call to action.
+- **Focus:** 2px forest outline, 3px offset (ivory on the footer).
+- **Segmented control** (`pm-seg`, `segmentClass()`): History's Scans / Handovers tabs and the Scan page's New / Saved device choice. Same border and shadow as buttons; the chosen part is forest with ivory text.
+- **Footer:** a rounded panel (24px radius, 8–12px margin). Gradient from `#10241B` at the top through forest to a soft sage glow with a little mustard warmth at the bottom. Pages listed vertically on the left; tagline, estimate disclaimer and current year on the right; a full-width "PunarMulya" wordmark at the bottom (SVG text stretched to the panel width, so it is never clipped sideways), ivory fading into the gradient, rising in once when scrolled to. No email, phone, address or social icons.
 
 ---
 
@@ -86,16 +113,15 @@ The project owner approved a set of signature animations (this replaces the earl
 | Where | Motion |
 |-------|--------|
 | Every page | Top-level blocks rise 14px and fade in, 460ms, staggered 50ms (max 200ms). Card lists (`fx-stagger`) stagger 60ms per card, max 300ms. |
-| Dashboard leaves | Five small leaves drift slowly (17–25s loops) around the recycle image; on laptops the image shifts up to 14px with the cursor. |
+| Dashboard leaves | Faint, behind the greeting and summary card only. Five small leaves drift slowly (17–25s loops) around the recycle image; on laptops the image shifts up to 14px with the cursor. |
 | Scan, while analysing | A glowing green line (forest mixed with white) sweeps over the photo until the answer arrives. |
 | Scan result | Detected parts and their boxes appear one by one (140ms apart). The ₹ value counts up over 0.9s. The material breakdown bar (shades of forest) fills from the left. The sample-data label stays. |
 | Recyclers | Clicking a card (or "Show on map") flies the map to its pin (0.8s); the pin bounces once on landing. Hover: card lifts 4px with a soft shadow, and its pin grows 1.3×. |
-| "Start with your first scan" and the photo upload box | Dashed outline (SVG, follows the rounded corners) moves on hover; the icon floats. |
+| The photo upload box | Dashed outline (SVG, follows the rounded corners) moves on hover; the icon floats. |
 | "Register your shop" card | Soft mustard/sage light follows the cursor. |
-| Quick actions | Pale green (sage) fill slides in from the left; arrow moves 4px right. |
 | Inventory and handover cards | Very slight 3D tilt toward the cursor (max 3°). |
-| Main green buttons | Slight magnetic pull toward the cursor (max 5px). |
-| Buttons (all) | Colour change on hover, 150ms; scale to 0.98 while pressed. |
+| Buttons (all) | Lift 1px on hover; press down onto the shadow (section 2b). No magnetic pull. |
+| Footer wordmark | Rises 28px and fades in once, 0.9s, when scrolled into view. |
 | Whole-link cards (`LinkCard`) | Lift 2px and darken border on hover. |
 | Loading | Spinner, shown only after 300ms. |
 
@@ -105,7 +131,7 @@ Recycler cards lift even though they contain buttons: the whole card is clickabl
 
 ## 4. Accessibility rules
 
-- **Touch targets:** every button and standalone link is at least 44×44px (`min-h-11`, icon buttons `size-11`).
+- **Touch targets:** every button and standalone link is at least 44×44px (`.pm-btn` is 44px tall; icon-only buttons are 44px squares).
 - **Input borders:** `border-ink/50` (3.3:1 on white). This overrides the minimal-style suggestion of a very light border (#EAEAEA), which fails WCAG 1.4.11.
 - **Placeholder text:** `placeholder:text-muted` (5.4:1). Placeholders are examples only; every field has a visible label.
 - **Text on the page background** (not on a card) uses `text-ink/80`, never `text-muted` (muted drops to 4.1:1 on sand). `text-muted` is for white surfaces.

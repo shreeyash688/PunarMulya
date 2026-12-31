@@ -91,8 +91,8 @@ export default function ProfileSetup() {
           maxLength={100}
           required
         />
-        <Button type="submit" className="w-full py-3" disabled={submitting}>
-          {submitting ? 'Saving…' : 'Save and continue'}
+        <Button type="submit" size="lg" className="w-full" arrow loading={submitting}>
+          Save and continue
         </Button>
       </form>
     </AuthShell>

@@ -32,7 +32,7 @@ export function RequireProfile() {
     return (
       <AuthShell title="We couldn’t load your profile">
         <ErrorState title="Profile unavailable" message={profileError} onRetry={reloadProfile} />
-        <Button variant="ghost" className="mt-4" onClick={signOut}>
+        <Button variant="secondary" className="mt-4" onClick={signOut}>
           Sign out
         </Button>
       </AuthShell>

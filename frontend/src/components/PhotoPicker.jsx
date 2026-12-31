@@ -111,11 +111,11 @@ export default function PhotoPicker({ file, onChange, error, onError, disabled =
               {file.name} · {megabytes(file.size)} MB
             </p>
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => inputRef.current?.click()} disabled={disabled}>
-                <RefreshCw size={16} aria-hidden="true" /> Replace
+              <Button variant="secondary" onClick={() => inputRef.current?.click()} disabled={disabled} icon={RefreshCw}>
+                Replace
               </Button>
-              <Button variant="secondary" onClick={() => setCameraOpen(true)} disabled={disabled}>
-                <Camera size={16} aria-hidden="true" /> Retake
+              <Button variant="secondary" onClick={() => setCameraOpen(true)} disabled={disabled} icon={Camera}>
+                Retake
               </Button>
             </div>
           </div>
@@ -142,11 +142,11 @@ export default function PhotoPicker({ file, onChange, error, onError, disabled =
               disabled={disabled}
               data-error-focus={error ? 'true' : undefined}
               aria-describedby={error ? errorId : undefined}
-            >
-              <ImageUp size={18} aria-hidden="true" /> Upload photo
+             icon={ImageUp}>
+              Upload photo
             </Button>
-            <Button variant="secondary" onClick={() => setCameraOpen(true)} disabled={disabled}>
-              <Camera size={18} aria-hidden="true" /> Use camera
+            <Button variant="secondary" onClick={() => setCameraOpen(true)} disabled={disabled} icon={Camera}>
+              Use camera
             </Button>
           </div>
         </div>

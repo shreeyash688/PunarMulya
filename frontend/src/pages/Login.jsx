@@ -81,8 +81,8 @@ export default function Login() {
             error={errors.password}
             required
           />
-          <Button type="submit" className="w-full py-3" disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
+          <Button type="submit" size="lg" className="w-full" arrow loading={submitting} loadingText="Signing in…">
+            Sign in
           </Button>
         </form>
       )}

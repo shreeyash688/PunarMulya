@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { authErrorMessage } from '../auth/authClient';
 import { CONFIG_ERROR } from '../lib/config';
 import AuthShell from '../components/AuthShell';
-import { Button, ButtonLink, ErrorState, FormError, TextField, focusFirstError } from '../components/ui';
+import { Button, ErrorState, FormError, TextField, focusFirstError } from '../components/ui';
 import { MIN_PASSWORD_LENGTH, validateEmail, validateFullName, validateNewPassword } from '../lib/validation';
 
 export default function Register() {
@@ -64,9 +64,9 @@ export default function Register() {
             in to finish setting up your account.
           </p>
         </div>
-        <ButtonLink to="/login" className="mt-6 w-full py-3">
+        <Button to="/login" size="lg" className="mt-6 w-full" arrow>
           Go to sign in
-        </ButtonLink>
+        </Button>
       </AuthShell>
     );
   }
@@ -121,8 +121,8 @@ export default function Register() {
             error={errors.password}
             required
           />
-          <Button type="submit" className="w-full py-3" disabled={submitting}>
-            {submitting ? 'Creating account…' : 'Create account'}
+          <Button type="submit" size="lg" className="w-full" arrow loading={submitting} loadingText="Creating account…">
+            Create account
           </Button>
         </form>
       )}

@@ -14,8 +14,8 @@ const LEAVES = [
 const PARALLAX_PX = 14;
 
 /**
- * Decorative leaves in the bottom-right corner of the Dashboard.
- * A fixed layer behind all content: hidden from assistive technology and
+ * Decorative leaves behind the Dashboard's greeting and summary card.
+ * A layer behind that content: hidden from assistive technology and
  * never catches clicks. Sizes and opacity per screen are in index.css (.pm-leaves).
  * A few small leaves drift slowly (CSS, off under reduced motion), and on
  * laptops with a mouse the image shifts a little with the cursor.

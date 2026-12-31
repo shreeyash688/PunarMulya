@@ -70,18 +70,6 @@ export function usePointerEffect(ref, move, leave, enabled = true) {
   }, [on, ref, move, leave]);
 }
 
-// Magnetic pull: the element drifts up to 5px toward the cursor.
-const MAGNET_PX = 5;
-const magnetMove = (e, r, el) => {
-  const x = ((e.clientX - r.left) / r.width - 0.5) * 2 * MAGNET_PX;
-  const y = ((e.clientY - r.top) / r.height - 0.5) * 2 * MAGNET_PX;
-  el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
-};
-const magnetLeave = (el) => {
-  el.style.translate = '';
-};
-export const useMagnetic = (ref, enabled) => usePointerEffect(ref, magnetMove, magnetLeave, enabled);
-
 // Very slight 3D tilt (max 3 degrees) toward the cursor.
 const TILT_DEG = 3;
 const tiltMove = (e, r, el) => {

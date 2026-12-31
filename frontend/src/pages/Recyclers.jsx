@@ -1,16 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, LocateFixed, Mail, MapPin, MapPinOff, Navigation, Phone, Star, X } from 'lucide-react';
+import { BadgeCheck, LocateFixed, Mail, MapPin, MapPinOff, Navigation, Phone, Recycle, Search, Star, X } from 'lucide-react';
 import HandoverDialog from '../components/HandoverDialog';
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  PageHeader,
-  SampleBadge,
-  SearchField,
-  focusFirstError,
-} from '../components/ui';
+import { Button, EmptyState, ErrorState, LoadingState, PageHeader, SampleBadge, SearchField, focusFirstError } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
 import { listRecyclers, searchRecyclers } from '../lib/endpoints';
@@ -186,13 +177,12 @@ export default function Recyclers() {
             }}
             error={cityError}
             placeholder="e.g. Pune"
-            action={<Button type="submit">Search</Button>}
+            action={<Button type="submit" icon={Search}>Search</Button>}
           />
         </form>
 
         <div className="flex flex-col items-start gap-1 lg:items-end">
-          <Button variant="secondary" onClick={locate} disabled={locating}>
-            <LocateFixed size={18} aria-hidden="true" />
+          <Button variant="secondary" icon={LocateFixed} onClick={locate} loading={locating} loadingText="Finding you…">
             {locateLabel}
           </Button>
           <p className="text-sm text-ink/80">Your location stays in this browser and is not sent to the server.</p>
@@ -420,8 +410,8 @@ function RecyclerCard({ recycler: r, selected, onShowOnMap, onHover, onHandover 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-4">
         {mapped ? (
           <>
-            <Button variant="secondary" className="px-4 py-2" onClick={onShowOnMap} aria-pressed={selected}>
-              <MapPin size={16} aria-hidden="true" /> Show on map
+            <Button variant="secondary" onClick={onShowOnMap} aria-pressed={selected} icon={MapPin}>
+              Show on map
             </Button>
             <a
               href={directionsUrl(r)}
@@ -438,7 +428,7 @@ function RecyclerCard({ recycler: r, selected, onShowOnMap, onHover, onHandover 
             <MapPinOff size={16} aria-hidden="true" /> Location not on map
           </span>
         )}
-        <Button variant="ghost" className="ml-auto px-4 py-2" onClick={onHandover}>
+        <Button variant="secondary" className="ml-auto" icon={Recycle} onClick={onHandover}>
           Record a handover
         </Button>
       </div>

@@ -140,7 +140,7 @@ export default function Inventory() {
                 <Button onClick={() => openEditor('new')} icon={Plus}>
                   Add device
                 </Button>
-                <Button to="/scan" variant="secondary" icon={Camera}>
+                <Button to="/scan" variant="main" icon={Camera}>
                   Scan a device
                 </Button>
               </div>
@@ -307,11 +307,11 @@ function DeviceCard({ device, scans, totals, onEdit, onDelete }) {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-ink/10 pt-4">
-        <Button to={`/scan?device=${device.id}`} variant="secondary" icon={Camera}>
+        <Button to={`/scan?device=${device.id}`} variant="main" icon={Camera}>
           Scan
         </Button>
         <Button variant="secondary" icon={Pencil} onClick={onEdit} label={`Edit ${device.device_name}`} />
-        <Button variant="secondary" icon={Trash2} className="text-clay" onClick={onDelete} label={`Delete ${device.device_name}`} />
+        <Button variant="danger" icon={Trash2} onClick={onDelete} label={`Delete ${device.device_name}`} />
       </div>
     </Card>
   );

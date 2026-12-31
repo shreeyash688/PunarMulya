@@ -182,7 +182,7 @@ export default function Recyclers() {
         </form>
 
         <div className="flex flex-col items-start gap-1 lg:items-end">
-          <Button variant="secondary" icon={LocateFixed} onClick={locate} loading={locating} loadingText="Finding you…">
+          <Button variant="location" icon={LocateFixed} onClick={locate} loading={locating} loadingText="Finding you…">
             {locateLabel}
           </Button>
           <p className="text-sm text-ink/80">Your location stays in this browser and is not sent to the server.</p>
@@ -238,9 +238,9 @@ export default function Recyclers() {
               {mode === 'near' ? ', nearest first' : ''} · {onMap} on the map
             </p>
             {activeCity && (
-              <button type="button" onClick={clearSearch} className="inline-flex min-h-11 items-center gap-1 text-forest underline-offset-4 hover:underline">
-                <X size={16} aria-hidden="true" /> Clear search
-              </button>
+              <Button variant="secondary" icon={X} onClick={clearSearch}>
+                Clear search
+              </Button>
             )}
           </div>
           {mode === 'near' && (
@@ -410,18 +410,13 @@ function RecyclerCard({ recycler: r, selected, onShowOnMap, onHover, onHandover 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-4">
         {mapped ? (
           <>
-            <Button variant="secondary" onClick={onShowOnMap} aria-pressed={selected} icon={MapPin}>
+            <Button variant="location" onClick={onShowOnMap} aria-pressed={selected} icon={MapPin}>
               Show on map
             </Button>
-            <a
-              href={directionsUrl(r)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 transition-colors duration-150 hover:bg-ink/5"
-            >
-              <Navigation size={16} aria-hidden="true" /> Directions
+            <Button variant="location" icon={Navigation} href={directionsUrl(r)} target="_blank" rel="noopener noreferrer">
+              Directions
               <span className="sr-only"> (opens OpenStreetMap in a new tab)</span>
-            </a>
+            </Button>
           </>
         ) : (
           <span className="inline-flex items-center gap-1.5 px-1 text-sm text-muted">

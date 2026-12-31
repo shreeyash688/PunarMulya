@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, LoaderCircle, ScanSearch } from 'lucide-react';
 import DeviceFields from '../components/DeviceForm';
 import PhotoPicker, { validatePhoto } from '../components/PhotoPicker';
-import { Button, Card, ErrorState, FormError, LoadingState, PageHeader, SampleBadge, SelectField, focusFirstError, segmentClass } from '../components/ui';
+import { Button, Card, ErrorState, FormError, LoadingState, PageHeader, SampleBadge, SegmentSlider, SelectField, focusFirstError, segmentClass, useSegmentSlider } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
 import { EMPTY_DEVICE, deviceSubtitle, toDevicePayload, validateDevice } from '../lib/devices';
@@ -27,6 +27,7 @@ export default function Scan() {
   const [devicesError, setDevicesError] = useState('');
 
   const [mode, setMode] = useState('new'); // 'new' | 'existing'
+  const segRef = useSegmentSlider(mode);
   const [selectedId, setSelectedId] = useState('');
   const [selectError, setSelectError] = useState('');
   const [deviceValues, setDeviceValues] = useState(EMPTY_DEVICE);
@@ -195,7 +196,8 @@ export default function Scan() {
           <h2 className="text-2xl">1. Device</h2>
 
           {devices.length > 0 && (
-            <div role="radiogroup" aria-label="Device source" className="pm-seg mt-4">
+            <div ref={segRef} role="radiogroup" aria-label="Device source" className="pm-seg mt-4">
+              <SegmentSlider />
               {[
                 ['new', 'New device'],
                 ['existing', 'Saved device'],
@@ -285,6 +287,7 @@ export default function Scan() {
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <Button
               type="submit"
+              variant="main"
               size="lg"
               icon={ScanSearch}
               loading={busy}

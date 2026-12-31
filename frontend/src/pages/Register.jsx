@@ -64,7 +64,7 @@ export default function Register() {
             in to finish setting up your account.
           </p>
         </div>
-        <Button to="/login" size="lg" className="mt-6 w-full" arrow>
+        <Button to="/login" variant="main" size="lg" className="mt-6 w-full" arrow>
           Go to sign in
         </Button>
       </AuthShell>

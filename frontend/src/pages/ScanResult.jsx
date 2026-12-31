@@ -108,7 +108,7 @@ export default function ScanResult() {
     return (
       <>
         <PageHeader title="Scan not found" description="It may have been removed, or it belongs to another account." />
-        <Button to="/scan" className="mt-10" icon={Camera}>
+        <Button to="/scan" variant="main" className="mt-10" icon={Camera}>
           Scan a device
         </Button>
       </>
@@ -141,7 +141,7 @@ export default function ScanResult() {
           </span>
         }
         actions={
-          <Button to="/scan" variant="secondary" icon={Camera}>
+          <Button to="/scan" variant="main" icon={Camera}>
             Scan another device
           </Button>
         }
@@ -158,7 +158,7 @@ export default function ScanResult() {
           title="The analysis didn’t finish"
           message={scan.error_message || 'The photo could not be analysed.'}
           detail="A scan can’t be retried once it has failed. Start a new scan for the same device; your device details are kept."
-          action={<Button to={newScanLink} arrow>Start a new scan</Button>}
+          action={<Button to={newScanLink} variant="main" arrow>Start a new scan</Button>}
         />
       )}
 
@@ -167,7 +167,7 @@ export default function ScanResult() {
           icon={Camera}
           title="No photo analysed yet"
           message="This scan is waiting for a photo."
-          action={<Button to={`${newScanLink}&scan=${scan.id}`} icon={Camera}>Add a photo</Button>}
+          action={<Button to={`${newScanLink}&scan=${scan.id}`} variant="main" icon={Camera}>Add a photo</Button>}
         />
       )}
 

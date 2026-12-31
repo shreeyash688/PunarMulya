@@ -56,7 +56,7 @@ export default function Dashboard() {
             'Welcome'
           )}
         </h1>
-        <Button to="/scan" size="lg" icon={Camera}>
+        <Button to="/scan" variant="main" size="lg" icon={Camera}>
           Scan a device
         </Button>
       </div>
@@ -141,9 +141,9 @@ export default function Dashboard() {
                 <span className="num">
                   {attention.map(([status, n]) => `${n} ${status === 'processing' ? 'analysing' : status}`).join(' · ')}
                 </span>
-                <Link to="/history" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+                <Button to="/history" variant="link" className="text-ink">
                   Review in History
-                </Link>
+                </Button>
               </p>
             )}
           </div>
@@ -162,9 +162,9 @@ export default function Dashboard() {
                 Recent scans
               </h2>
               {recent?.length > 0 && (
-                <Link to="/history" className="inline-flex min-h-11 items-center gap-1.5 text-forest underline-offset-4 hover:underline">
-                  View all <ArrowRight size={16} aria-hidden="true" />
-                </Link>
+                <Button to="/history" variant="link">
+                  View all
+                </Button>
               )}
             </div>
 
@@ -183,7 +183,7 @@ export default function Dashboard() {
                     Add a device and a photo. You’ll see the parts found and an approximate material value.
                   </p>
                 </div>
-                <Button to="/scan" icon={Camera}>
+                <Button to="/scan" variant="main" icon={Camera}>
                   Scan a device
                 </Button>
               </div>
@@ -200,9 +200,9 @@ export default function Dashboard() {
                 {recent.length < 3 && (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 border-t border-ink/10 px-6 py-6 text-center">
                     <p className="text-muted">Each scan adds its parts and an approximate value here.</p>
-                    <Link to="/scan" className="inline-flex min-h-11 items-center gap-1.5 text-forest underline-offset-4 hover:underline">
-                      <Camera size={16} aria-hidden="true" /> Scan another device
-                    </Link>
+                    <Button to="/scan" variant="link">
+                      Scan another device
+                    </Button>
                   </div>
                 )}
               </>
@@ -364,12 +364,9 @@ function Breakdown({ title, counts = {}, order, empty, link, className = '' }) {
         </dl>
       )}
       {link && (
-        <Link
-          to={link.to}
-          className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-3 text-forest underline-offset-4 hover:underline"
-        >
-          {link.label} <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+        <Button to={link.to} variant="link" className="mt-auto self-start">
+          {link.label}
+        </Button>
       )}
     </Card>
   );

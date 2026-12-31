@@ -1,30 +1,40 @@
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Inbox, LoaderCircle, Search } from 'lucide-react';
+import { AlertCircle, ArrowRight, Inbox, LoaderCircle, MapPin, Search } from 'lucide-react';
 import { useTilt } from '../lib/motion';
 
 /*
- * Buttons. One component for every button and button-styled link (pass `to`
- * for a link). The look lives in index.css (.pm-btn): 10px corners, 1.5px ink
- * border and a solid 2px shadow that lifts on hover and disappears on press.
+ * Buttons. One component for every button and button-styled link: pass `to`
+ * for an app link or `href` for an outside link. Each category has its own
+ * look (styles: .pm-btn in index.css).
  *
- * variant  primary | secondary | dark | highlight | danger
+ * variant
+ *   main       Scan / main action: forest pill, icon in an ivory circle, shine on hover
+ *   submit     Save / submit: 10px corners, thick dark-green bottom edge, presses down
+ *   secondary  Cancel, Clear, Try again: white with a thin ink outline, forest fill slides in
+ *   link       Navigation (View all, Find a recycler): text and arrow, hand-drawn underline
+ *   location   Use my location, Directions, Show on map: sage pill, icon hops, ring pulses
+ *   upload     Upload / camera: dashed forest border that moves on hover
+ *   danger     Delete, Remove, Reset: clay outline, fills clay, icon shakes
  * size     md (default) | lg
- * icon     a Lucide icon shown before the text
- * arrow    adds an arrow after the text, for forward actions
- * loading  shows a spinner and `loadingText` ("Saving…"), and blocks clicks
+ * icon     a Lucide icon (main and location have defaults)
+ * arrow    adds an arrow, for forward actions (always on for `link`)
+ * loading  spinner plus `loadingText` ("Saving…"); blocks clicks, no hover effects
  * label    makes an icon-only square button; used as its accessible name and tooltip
  */
+const DEFAULT_ICONS = { location: MapPin };
+
 export const Button = forwardRef(function Button(
   {
-    variant = 'primary',
+    variant = 'submit',
     size = 'md',
-    icon: Icon,
+    icon,
     arrow = false,
     loading = false,
     loadingText = 'Saving…',
     label,
     to,
+    href,
     type = 'button',
     className = '',
     disabled,
@@ -34,28 +44,69 @@ export const Button = forwardRef(function Button(
   ref,
 ) {
   const iconOnly = Boolean(label) && !children;
+  const Icon = icon ?? DEFAULT_ICONS[variant];
+  const showArrow = variant === 'link' ? !iconOnly : arrow;
+  // Main buttons put their icon (or the arrow) in an ivory circle.
+  const orbEnd = variant === 'main' && !Icon && showArrow;
   const classes = [
     'pm-btn',
     `pm-btn--${variant}`,
     size === 'lg' && 'pm-btn--lg',
     iconOnly && 'pm-btn--icon',
+    orbEnd && 'pm-btn--orb-end',
     className,
   ]
     .filter(Boolean)
     .join(' ');
   const iconSize = size === 'lg' ? 20 : 18;
-  const content = loading ? (
-    <>
-      <LoaderCircle size={iconSize} className="animate-spin" aria-hidden="true" />
-      {iconOnly ? <span className="sr-only">{loadingText}</span> : loadingText}
-    </>
-  ) : (
-    <>
-      {Icon && <Icon size={iconSize} aria-hidden="true" />}
-      {children}
-      {arrow && <ArrowRight size={iconSize - 2} className="pm-btn__arrow" aria-hidden="true" />}
-    </>
-  );
+
+  let content;
+  if (loading) {
+    const spinner = <LoaderCircle size={iconSize} className="animate-spin" aria-hidden="true" />;
+    content = (
+      <>
+        {variant === 'main' ? <span className="pm-btn__orb">{spinner}</span> : spinner}
+        {iconOnly ? <span className="sr-only">{loadingText}</span> : loadingText}
+      </>
+    );
+  } else if (variant === 'main') {
+    content = (
+      <>
+        {Icon && (
+          <span className="pm-btn__orb">
+            <Icon size={iconSize} aria-hidden="true" />
+          </span>
+        )}
+        {children}
+        {showArrow &&
+          (orbEnd ? (
+            <span className="pm-btn__orb">
+              <ArrowRight size={iconSize} aria-hidden="true" />
+            </span>
+          ) : (
+            <ArrowRight size={iconSize - 2} className="pm-btn__arrow" aria-hidden="true" />
+          ))}
+      </>
+    );
+  } else {
+    content = (
+      <>
+        {variant === 'upload' && <DashedBorder />}
+        {Icon && <Icon size={iconSize} className="pm-btn__icon" aria-hidden="true" />}
+        {variant === 'link' ? (
+          <span className="pm-btn__text">
+            {children}
+            <svg className="pm-btn__scribble" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path pathLength="100" d="M1 6.5C14 3.6 27 8.2 41 5.6S67 3 80 5.4 94 6.6 99 4.4" />
+            </svg>
+          </span>
+        ) : (
+          children
+        )}
+        {showArrow && <ArrowRight size={iconSize - 2} className="pm-btn__arrow" aria-hidden="true" />}
+      </>
+    );
+  }
   const a11y = iconOnly ? { 'aria-label': label, title: label } : {};
 
   if (to) {
@@ -63,6 +114,13 @@ export const Button = forwardRef(function Button(
       <Link ref={ref} to={to} className={classes} {...a11y} {...props}>
         {content}
       </Link>
+    );
+  }
+  if (href) {
+    return (
+      <a ref={ref} href={href} className={classes} {...a11y} {...props}>
+        {content}
+      </a>
     );
   }
   return (
@@ -80,12 +138,51 @@ export const Button = forwardRef(function Button(
   );
 });
 
+/** Dashed border for upload buttons; an SVG so the dashes follow the 14px corners and can move. */
+function DashedBorder() {
+  return (
+    <svg className="pm-btn__dash" aria-hidden="true" focusable="false">
+      <rect />
+    </svg>
+  );
+}
+
 /**
- * Segmented control (e.g. Scans / Handovers). Renders the group; each option is
- * a <button> the caller gives `className={segmentClass(selected)}`.
+ * Segmented control (e.g. Scans / Handovers). Put `ref={useSegmentSlider(active)}`
+ * and className "pm-seg" on the group, a <SegmentSlider /> inside it, and
+ * `className={segmentClass(selected)}` on each option. A dark slider glides to
+ * the chosen option.
  */
 export function segmentClass(selected) {
   return `pm-seg__item${selected ? ' pm-seg__item--on' : ''}`;
+}
+
+export function SegmentSlider() {
+  return <span className="pm-seg__slider" aria-hidden="true" />;
+}
+
+export function useSegmentSlider(active) {
+  // A callback ref, so the slider is placed even when the group appears after the first render.
+  const [group, setGroup] = useState(null);
+  useLayoutEffect(() => {
+    if (!group) return undefined;
+    const place = () => {
+      const on = group.querySelector('.pm-seg__item--on');
+      if (!on) return;
+      group.style.setProperty('--seg-x', `${on.offsetLeft}px`);
+      group.style.setProperty('--seg-w', `${on.offsetWidth}px`);
+    };
+    place();
+    // Turn transitions on only after the first placement, so it doesn't slide in from the left on load.
+    const frame = requestAnimationFrame(() => group.setAttribute('data-ready', ''));
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    observer?.observe(group);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [group, active]);
+  return setGroup;
 }
 
 /**

@@ -60,7 +60,7 @@ rebuilding buttons, cards, fields or states by hand.
 ## 2. Minimal surfaces
 
 - **Flat surfaces.** Cards, header, dialogs, white lists and the map frame have a 1px `border-ink/8` and no shadow.
-- The only shadows allowed: the account menu (`0 8px 24px rgba(28,30,26,0.05)`), map pins (so they stand out on the map), and the solid offset shadow on buttons and the segmented control (section 2b).
+- The only shadows allowed: the account menu (`0 8px 24px rgba(28,30,26,0.05)`), map pins (so they stand out on the map), and the dark-green bottom edge on submit buttons (section 2b).
 - **Spacing:**
   - Page header to content: 40px (`mt-10`)
   - Between sections: 32px or more
@@ -73,27 +73,31 @@ rebuilding buttons, cards, fields or states by hand.
 
 ## 2b. Buttons, segmented control and footer
 
-This replaces the earlier pill-button rule. One component, `Button` in `ui.jsx`, is used for every button and
-button-styled link (pass `to` for a link). Styles are `.pm-btn` in `src/index.css`.
+One component, `Button` in `ui.jsx`, is used for every button and button-styled link (`to` for an app link,
+`href` for an outside link). Each category of action has its own clearly different look, set with `variant`.
+Styles are `.pm-btn` in `src/index.css`. This replaces the earlier pill-button and single bordered-shadow rules.
 
-- **Shape:** 10px corners, 1.5px ink border, solid 2px bottom-right ink shadow, no blur.
-- **Hover:** lifts 1px (the shadow grows to 3px so its base stays put). **Press:** moves down 2px and the shadow disappears.
-- **Variants:**
+| Variant | Use it for | Look | Hover |
+|---------|-----------|------|-------|
+| `main` | Scan / main action: Scan a device, Analyse photo, Take photo, Start a new scan, Add a photo, Go to sign in | Large forest pill; the icon (or arrow) sits in its own ivory circle | A light shine sweeps across; the icon circle slides 3px |
+| `submit` | Save / submit: Save changes, Add device, Register shop, Record handover, Sign in, Create account, Search, OK | Forest, 10px corners, thick dark-green (`#143D2C`) bottom edge | Lifts 1px; pressing pushes it down onto the edge |
+| `secondary` | Cancel, Clear, Try again, Refresh, Show more, Sign out, Record a handover (opens the form), icon-only Close / menu / Edit | White, thin 1px ink outline | Forest fill slides in from the left; text turns ivory |
+| `link` | Navigation: View all, Find a recycler, Review in History, Back to dashboard | No box: forest text and an arrow | A hand-drawn underline draws in; the arrow moves 4px |
+| `location` | Use my location, Pin at map centre, Show on map, Directions | Sage pill with a pin-style icon (map pin by default) | The icon hops once and a soft ring pulses once |
+| `upload` | Upload photo, Use camera, Replace, Retake | Dashed forest border, 14px corners | The dashes move; the icon lifts 2px |
+| `danger` | Delete, Remove pin, Reset sample data (and their confirmations) | Clay outline and clay text on white | Fills clay with ivory text; the icon shakes once |
 
-| Variant | Use | Colours |
-|---------|-----|---------|
-| `primary` | The main action on a screen | forest, ivory text |
-| `secondary` | Other actions, Cancel, icon-only buttons | white, ink text |
-| `dark` | Strong neutral action | ink, ivory text |
-| `highlight` | Stand-out action on dark backgrounds (camera "Take photo") | mustard, ink text |
-| `danger` | Confirming a destructive action | clay, ivory text |
-
-- **Disabled:** flat and grey (no shadow, no movement). **Loading** (`loading`, `loadingText`): spinner plus "Saving…", "Analysing…", "Signing in…" and so on; the button keeps its colour and blocks clicks.
-- **Icons:** Lucide via the `icon` prop; `arrow` adds an arrow after the text for forward actions (sign in, continue, find a recycler). A destructive trigger that only opens a confirmation is `secondary` with clay text and icon.
-- **Icon-only:** pass `label` and no text. It becomes a 44px square with that label as its accessible name and tooltip (menu toggle, dialog close, inventory edit/delete).
-- **Sizes:** default 44px tall; `size="lg"` 52px for the main form submit and the page's main call to action.
-- **Focus:** 2px forest outline, 3px offset (ivory on the footer).
-- **Segmented control** (`pm-seg`, `segmentClass()`): History's Scans / Handovers tabs and the Scan page's New / Saved device choice. Same border and shadow as buttons; the chosen part is forest with ivory text.
+- **Segmented tabs** (History's Scans / Handovers, the Scan page's New / Saved device): white group with a thin ink
+  outline; a dark ink slider glides to the chosen option (`useSegmentSlider`, `SegmentSlider`, `segmentClass`).
+- **Disabled:** flat and grey. **Loading** (`loading`, `loadingText`): spinner plus "Saving…", "Analysing…",
+  "Signing in…"; keeps its colours and blocks clicks. Neither has any hover effect.
+- **Hover effects** only apply on devices that can hover, and change only transform, opacity, colour and shadow,
+  so nothing around a button moves. Moving effects (shine, slides, dashes, hop, ring, shake, underline arrow)
+  are off with `prefers-reduced-motion: reduce`; colour changes still happen.
+- **Icon-only:** pass `label` and no text: a 44px square with that label as its accessible name and tooltip.
+- **Sizes:** at least 44px tall; `size="lg"` (52px) for a page's main call to action and full-width form submits.
+- **Focus:** 2px forest outline, 3px offset (ivory on the footer). A focused `link` also shows its underline.
+- **Contrast:** forest on white 7.9:1, forest on sage 6.6:1, clay on white 6.0:1, ivory on forest 7.0:1, ivory on clay 5.3:1, disabled text 5.0:1.
 - **Footer:** a rounded panel (24px radius, 8–12px margin). Gradient from `#10241B` at the top through forest to a soft sage glow with a little mustard warmth at the bottom. Pages listed vertically on the left; tagline, estimate disclaimer and current year on the right; a full-width "PunarMulya" wordmark at the bottom (SVG text stretched to the panel width, so it is never clipped sideways), ivory fading into the gradient, rising in once when scrolled to. No email, phone, address or social icons.
 
 ---
@@ -120,7 +124,8 @@ The project owner approved a set of signature animations (this replaces the earl
 | The photo upload box | Dashed outline (SVG, follows the rounded corners) moves on hover; the icon floats. |
 | "Register your shop" card | Soft mustard/sage light follows the cursor. |
 | Inventory and handover cards | Very slight 3D tilt toward the cursor (max 3°). |
-| Buttons (all) | Lift 1px on hover; press down onto the shadow (section 2b). No magnetic pull. |
+| Buttons | Each category has its own hover (section 2b). No magnetic pull. |
+| Segmented tabs | Dark slider glides to the chosen option, 320ms. |
 | Footer wordmark | Rises 28px and fades in once, 0.9s, when scrolled into view. |
 | Whole-link cards (`LinkCard`) | Lift 2px and darken border on hover. |
 | Loading | Spinner, shown only after 300ms. |

@@ -254,7 +254,8 @@
 @keyframes pm-rise {
   from {
     opacity: 0;
-    translate: 0 14px;
+    /* --rise is 0 for the phone page fade, so the same animation becomes a plain fade. */
+    translate: 0 var(--rise, 14px);
   }
 }
 
@@ -955,5 +956,172 @@
   .pm-wordmark--in {
     opacity: 1;
     translate: 0 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Page transitions
+   1. Liquid nav: one dark pill behind the desktop tabs flows to the clicked tab.
+      Its edges move separately (the leading edge first, with a small overshoot),
+      so it stretches and settles with a bounce. A droplet trails behind and melts
+      back in. Only the pill layer gets the gooey filter, so the text stays sharp.
+   2. Page wave: a forest-to-sage wave with curved edges sweeps over the content
+      area (never the header) towards the clicked tab, then the new heading and
+      blocks rise in. Phones get a plain fade; reduced motion gets nothing.
+   --------------------------------------------------------------------------- */
+.pm-liquid-nav__goo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pm-liquid-nav__pill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pill-l, 0);
+  right: var(--pill-r, 100%);
+  border-radius: 9999px;
+  background: var(--color-ink);
+  opacity: var(--pill-o, 0);
+}
+
+.pm-liquid-nav__drop {
+  display: none;
+}
+
+.pm-liquid-nav__link {
+  position: relative;
+  transition:
+    color 160ms ease,
+    background-color 150ms ease;
+}
+
+/* The text turns ivory once the liquid has reached it. */
+.pm-liquid-nav__link[aria-current='page'] {
+  color: var(--color-ivory);
+  transition-delay: 140ms;
+}
+
+/* Before the pill is measured (first paint), the active tab draws its own dark background. */
+.pm-liquid-nav:not([data-ready]) .pm-liquid-nav__pill {
+  visibility: hidden;
+}
+.pm-liquid-nav:not([data-ready]) .pm-liquid-nav__link[aria-current='page'] {
+  background: var(--color-ink);
+  transition: none;
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .pm-liquid-nav__goo {
+    filter: url(#pm-goo);
+  }
+
+  .pm-liquid-nav[data-ready]:not([data-dir='left']) .pm-liquid-nav__pill {
+    transition:
+      right 300ms cubic-bezier(0.3, 1.45, 0.55, 1),
+      left 440ms cubic-bezier(0.55, 0, 0.25, 1.25) 60ms,
+      opacity 200ms ease;
+  }
+
+  .pm-liquid-nav[data-ready][data-dir='left'] .pm-liquid-nav__pill {
+    transition:
+      left 300ms cubic-bezier(0.3, 1.45, 0.55, 1),
+      right 440ms cubic-bezier(0.55, 0, 0.25, 1.25) 60ms,
+      opacity 200ms ease;
+  }
+
+  .pm-liquid-nav__drop {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    border-radius: 9999px;
+    background: var(--color-ink);
+    animation: pm-drop 560ms cubic-bezier(0.7, 0, 0.35, 1) both;
+  }
+}
+
+/* Starts inside the old pill, follows a little behind the trailing edge (slow start), and is absorbed. */
+@keyframes pm-drop {
+  0% {
+    translate: var(--drop-from) 0;
+    scale: 1;
+    opacity: 1;
+  }
+  85% {
+    scale: 0.7;
+    opacity: 1;
+  }
+  100% {
+    translate: var(--drop-to) 0;
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+
+.pm-wave {
+  position: absolute;
+  z-index: 30;
+  overflow: hidden;
+  border-radius: 2rem;
+  pointer-events: none;
+}
+
+/* Moving to a tab on the left: the same wave, mirrored. */
+.pm-wave[data-dir='left'] {
+  transform: scaleX(-1);
+}
+
+.pm-wave__body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 160%;
+  height: 100%;
+  translate: -100% 0;
+  animation: pm-wave 480ms cubic-bezier(0.62, 0, 0.32, 1) both;
+}
+
+/* Enters fully off one side and leaves fully off the other (62.5% of 160% = the area's width). */
+@keyframes pm-wave {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 62.5% 0;
+  }
+}
+
+@media (max-width: 767.98px), (prefers-reduced-motion: reduce) {
+  .pm-wave {
+    display: none;
+  }
+}
+
+/* Reduced motion: the active tab changes colour at once (no waiting for the liquid). */
+@media (prefers-reduced-motion: reduce) {
+  .pm-liquid-nav__link,
+  .pm-liquid-nav__link[aria-current='page'] {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* After a page change, the blocks rise once the wave has passed: last one done by about 650 ms. */
+  #main[data-pt='wave'] > * {
+    animation: pm-rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms backwards;
+  }
+  #main[data-pt='wave'] > :nth-child(2) { animation-delay: 230ms; }
+  #main[data-pt='wave'] > :nth-child(3) { animation-delay: 260ms; }
+  #main[data-pt='wave'] > :nth-child(n + 4) { animation-delay: 290ms; }
+
+  /* Phones: a simple fade, no movement. */
+  #main[data-pt='fade'] > * {
+    --rise: 0px;
+    animation: pm-rise 240ms ease-out backwards;
   }
 }

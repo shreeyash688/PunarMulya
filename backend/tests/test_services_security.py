@@ -291,7 +291,7 @@ def test_material_estimate_protection_and_validation(db):
 # 6. Recycler Service Tests
 # ---------------------------------------------------------------------------
 
-def test_user_can_register_own_shop_pending_admin_verification(db):
+def test_user_can_register_own_shop_automatically_verified(db):
     user = user_service.create_user_profile(
         db, uuid.uuid4(), "Shop Owner", "shopowner@test.com"
     )
@@ -314,10 +314,10 @@ def test_user_can_register_own_shop_pending_admin_verification(db):
 
     assert shop.owner_id == user.id
     assert shop.name == "My Green Recycling Shop"
-    assert shop.is_verified is False
+    assert shop.is_verified is True
 
-    # Pending shops must not appear in public recycler listings.
-    assert shop not in recycler_service.get_all_recyclers(db)
+    # Registered shops must immediately appear in public recycler listings.
+    assert shop in recycler_service.get_all_recyclers(db)
 # ---------------------------------------------------------------------------
 # 7. Recycling Record Service Tests
 # ---------------------------------------------------------------------------

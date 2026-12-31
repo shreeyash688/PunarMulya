@@ -73,20 +73,33 @@ rebuilding buttons, cards, fields or states by hand.
 
 ## 3. Motion
 
-Motion is for feedback only, and every bit of it is turned off by `prefers-reduced-motion` (the global rule in `index.css` plus `motion-safe:` variants).
+The project owner approved a set of signature animations (this replaces the earlier "feedback only, no glow" rule for the items below). Hooks live in `src/lib/motion.js`, styles at the end of `src/index.css`.
 
-| Element | Motion |
-|---------|--------|
-| Buttons | Colour change on hover, 150ms; scale to 0.98 while pressed |
-| Whole-link cards (`LinkCard`) | Lift 2px and darken border to `ink/25` on hover, 200ms ease-out; settle back while pressed |
-| List rows that are links (history) | Background tint on hover, 150ms |
-| Map | `flyTo` 0.6s to a selected recycler; jumps with no animation under reduced motion |
-| Loading | Spinner, shown only after 300ms |
+**Ground rules**
 
-Rules for card lift:
+- Animate `transform`, `translate`, `scale` and `opacity` only (the breakdown bar uses `clip-path`). No layout properties.
+- `prefers-reduced-motion: reduce` turns everything off: entrance, drift, sweep, bounce and every cursor effect. The ₹ value then shows its final figure at once.
+- **Cursor effects need a laptop and a mouse:** `(min-width: 1024px) and (hover: hover) and (pointer: fine)`. Phones and touch screens behave exactly as before.
+- Never delay a real result to finish an animation. Results render immediately; the animation plays over them. Screen readers get final values straight away.
+- No motion on form cards or inputs.
 
-- Use `LinkCard` only when the **entire card goes to one place** (for example the dashboard's recent-scan cards).
-- Cards that contain buttons or several links (inventory devices, recyclers) **do not lift**, because a lift tells people the whole card is clickable.
+| Where | Motion |
+|-------|--------|
+| Every page | Top-level blocks rise 14px and fade in, 460ms, staggered 50ms (max 200ms). Card lists (`fx-stagger`) stagger 60ms per card, max 300ms. |
+| Dashboard leaves | Five small leaves drift slowly (17–25s loops) around the recycle image; on laptops the image shifts up to 14px with the cursor. |
+| Scan, while analysing | A glowing green line (forest mixed with white) sweeps over the photo until the answer arrives. |
+| Scan result | Detected parts and their boxes appear one by one (140ms apart). The ₹ value counts up over 0.9s. The material breakdown bar (shades of forest) fills from the left. The sample-data label stays. |
+| Recyclers | Clicking a card (or "Show on map") flies the map to its pin (0.8s); the pin bounces once on landing. Hover: card lifts 4px with a soft shadow, and its pin grows 1.3×. |
+| "Start with your first scan" and the photo upload box | Dashed outline (SVG, follows the rounded corners) moves on hover; the icon floats. |
+| "Register your shop" card | Soft mustard/sage light follows the cursor. |
+| Quick actions | Pale green (sage) fill slides in from the left; arrow moves 4px right. |
+| Inventory and handover cards | Very slight 3D tilt toward the cursor (max 3°). |
+| Main green buttons | Slight magnetic pull toward the cursor (max 5px). |
+| Buttons (all) | Colour change on hover, 150ms; scale to 0.98 while pressed. |
+| Whole-link cards (`LinkCard`) | Lift 2px and darken border on hover. |
+| Loading | Spinner, shown only after 300ms. |
+
+Recycler cards lift even though they contain buttons: the whole card is clickable with a mouse (it shows the recycler on the map). Keyboard users use the "Show on map" button.
 
 ---
 
@@ -117,9 +130,9 @@ Rules for card lift:
 
 ## 6. Do not add
 
-- Scroll-triggered or entrance animations, moving background blobs, decorative illustrations
+- Scroll-triggered animations, moving background blobs, decorative illustrations beyond the Dashboard leaves
+- Motion other than the approved set in section 3
 - Fake macOS window frames, placeholder stock photos, uppercase badges
-- Glassmorphism, neon glows, purple-blue gradients, emojis, filler text
-- Animation on every card
+- Glassmorphism, neon glows (the scan line's soft green glow is the one exception), purple-blue gradients, emojis, filler text
 - Features the backend does not support
 - Any new library without asking the project owner first

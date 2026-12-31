@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSpotlight } from '../lib/motion';
 import { ChevronRight, Store } from 'lucide-react';
 import ShopStatus from './ShopStatus';
 import { Button, ButtonLink, Card, LinkCard } from './ui';
@@ -63,8 +64,15 @@ export default function ShopCard() {
     );
   }
 
+  return <RegisterShopCard />;
+}
+
+/** Invitation to register a shop. On laptops a soft light follows the cursor across it. */
+function RegisterShopCard() {
+  const ref = useRef(null);
+  useSpotlight(ref);
   return (
-    <Card padding="p-6">
+    <Card ref={ref} padding="p-6" className="fx-spotlight">
       <Store size={22} className="text-forest" aria-hidden="true" />
       <h2 className="mt-3 text-xl font-medium">Do you run an e-waste shop?</h2>
       <p className="mt-2 text-muted">

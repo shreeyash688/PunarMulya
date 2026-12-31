@@ -263,7 +263,7 @@ export default function Scan() {
             <li>If it’s open, make the board, battery and wires visible.</li>
           </ul>
           <div className="mt-6">
-            <PhotoPicker file={photo} onChange={setPhoto} error={photoError} onError={setPhotoError} disabled={busy} />
+            <PhotoPicker file={photo} onChange={setPhoto} error={photoError} onError={setPhotoError} disabled={busy} scanning={step === 'analyze'} />
           </div>
         </Card>
 

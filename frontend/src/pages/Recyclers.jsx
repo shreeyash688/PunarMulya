@@ -26,6 +26,13 @@ export default function Recyclers() {
   const [activeCity, setActiveCity] = useState(''); // '' = all verified recyclers
   const [state, setState] = useState({ status: 'loading', recyclers: [] });
   const [selectedId, setSelectedId] = useState(null);
+  // Bumped on every "show on map" so choosing the same recycler again flies back to it.
+  const [focusNonce, setFocusNonce] = useState(0);
+  const [hoveredId, setHoveredId] = useState(null);
+  const showOnMap = useCallback((id) => {
+    setSelectedId(id);
+    setFocusNonce((n) => n + 1);
+  }, []);
   // Only ever held in memory: never stored or sent to the server.
   const [location, setLocation] = useState(null);
   const [locating, setLocating] = useState(false);
@@ -145,7 +152,8 @@ export default function Recyclers() {
     <RecyclerCard
       recycler={r}
       selected={r.id === selectedId}
-      onShowOnMap={() => setSelectedId(r.id)}
+      onShowOnMap={() => showOnMap(r.id)}
+      onHover={setHoveredId}
       onHandover={() => setHandover((h) => ({ open: true, recycler: r, key: h.key + 1 }))}
     />
   );
@@ -263,7 +271,9 @@ export default function Recyclers() {
                   <RecyclerMap
                     recyclers={recyclers}
                     selectedId={selectedId}
-                    onSelect={setSelectedId}
+                    onSelect={showOnMap}
+                    focusNonce={focusNonce}
+                    hoveredId={hoveredId}
                     userLocation={mode === 'near' ? location : null}
                     focusIds={focusIds}
                   />
@@ -286,7 +296,7 @@ export default function Recyclers() {
                       ? `${recommended.length === 1 ? 'The closest verified recycler' : `The ${recommended.length} best-placed verified recyclers`} within ${RECOMMEND_RADIUS_KM} km.`
                       : 'Verified recyclers here that list contact details and a map location come first.'}
                   </p>
-                  <ol className="mt-4 space-y-4">
+                  <ol className="fx-stagger mt-4 space-y-4">
                     {recommended.map((r) => (
                       <li key={r.id}>{renderCard(r)}</li>
                     ))}
@@ -310,7 +320,7 @@ export default function Recyclers() {
                   <h2 id="others-heading" className={mode === 'near' || recommended.length ? 'text-2xl' : 'sr-only'}>
                     {recommended.length ? 'More recyclers' : mode === 'near' ? 'Nearest recyclers' : 'Recyclers'}
                   </h2>
-                  <ul className={`space-y-4 ${mode === 'near' || recommended.length ? 'mt-4' : ''}`}>
+                  <ul className={`fx-stagger space-y-4 ${mode === 'near' || recommended.length ? 'mt-4' : ''}`}>
                     {others.map((r) => (
                       <li key={r.id}>{renderCard(r)}</li>
                     ))}
@@ -336,13 +346,25 @@ export default function Recyclers() {
   );
 }
 
-function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
+function RecyclerCard({ recycler: r, selected, onShowOnMap, onHover, onHandover }) {
   const mapped = hasCoordinates(r);
   // Recommended: light yellow with a mustard border. Selected on the map: green border, background kept.
   const background = r.rank ? 'bg-mustard-tint' : 'bg-white';
   const border = selected ? 'border-forest ring-1 ring-forest' : r.rank ? 'border-mustard' : 'border-ink/8';
   return (
-    <article className={`rounded-3xl border p-6 ${background} ${border}`}>
+    // Clicking anywhere on a card with a map location flies the map to it (mouse
+    // convenience; keyboard users have the "Show on map" button). Clicks on links
+    // and buttons inside the card keep their own action.
+    <article
+      className={`fx-lift rounded-3xl border p-6 ${background} ${border} ${mapped ? 'cursor-pointer' : ''}`}
+      onClick={(event) => {
+        if (!mapped || event.target.closest('a, button, input, select, textarea, label')) return;
+        if (window.getSelection()?.toString()) return; // the user was selecting text
+        onShowOnMap();
+      }}
+      onMouseEnter={() => onHover(r.id)}
+      onMouseLeave={() => onHover((id) => (id === r.id ? null : id))}
+    >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-start gap-3">
           {r.rank && (

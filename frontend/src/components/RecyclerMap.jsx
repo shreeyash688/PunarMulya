@@ -3,25 +3,44 @@ import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from 're
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { hasCoordinates } from '../lib/geo';
+import { prefersReducedMotion } from '../lib/motion';
 
 const INDIA_CENTER = [22.5, 79];
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const pinOf = (marker) => marker?.getElement()?.querySelector('.pm-pin');
+
+/** Bounce a pin once (CSS animation; skipped under reduced motion by the stylesheet). */
+function bounce(marker) {
+  const pin = pinOf(marker);
+  if (!pin) return;
+  pin.classList.remove('pm-pin--bounce');
+  void pin.offsetWidth; // restart the animation if it is already running
+  pin.classList.add('pm-pin--bounce');
+  pin.addEventListener('animationend', () => pin.classList.remove('pm-pin--bounce'), { once: true });
+}
 
 // CSS markers instead of Leaflet's default PNGs (which break under bundlers).
-const markerIcon = (selected, rank) =>
+// Icons are cached so a re-render (e.g. hovering a card) keeps the same pin
+// elements, and a running bounce or hover growth is not cut short.
+const iconCache = new Map();
+const markerIcon = (selected, rank) => {
+  const key = `${selected ? 1 : 0}|${rank ?? ''}`;
+  if (!iconCache.has(key)) iconCache.set(key, createIcon(selected, rank));
+  return iconCache.get(key);
+};
+
+const createIcon = (selected, rank) =>
   rank
     ? L.divIcon({
         className: '',
-        html: `<span class="pm-marker pm-marker--recommended${selected ? ' pm-marker--active' : ''}"><span class="pm-marker__rank">${rank}</span></span>`,
+        html: `<span class="pm-pin"><span class="pm-marker pm-marker--recommended${selected ? ' pm-marker--active' : ''}"><span class="pm-marker__rank">${rank}</span></span></span>`,
         iconSize: [32, 32],
         iconAnchor: [16, 32],
         popupAnchor: [0, -30],
       })
     : L.divIcon({
         className: '',
-        html: `<span class="pm-marker${selected ? ' pm-marker--selected' : ''}"></span>`,
+        html: `<span class="pm-pin"><span class="pm-marker${selected ? ' pm-marker--selected' : ''}"></span></span>`,
         iconSize: [26, 26],
         iconAnchor: [13, 26],
         popupAnchor: [0, -24],
@@ -40,19 +59,53 @@ function FitToMarkers({ points, userLocation }) {
   return null;
 }
 
-function FocusSelected({ recycler, markerRefs }) {
+function FocusSelected({ recycler, markerRefs, nonce }) {
   const map = useMap();
   const id = recycler?.id;
   useEffect(() => {
-    // Runs when the selection changes, not when the list is re-sorted.
-    if (!recycler || !hasCoordinates(recycler)) return;
+    // Runs when a recycler is chosen (again), not when the list is re-sorted.
+    if (!recycler || !hasCoordinates(recycler)) return undefined;
     const target = [recycler.latitude, recycler.longitude];
     const zoom = Math.max(map.getZoom(), 13);
     // Jump straight there when the user has asked for less motion.
-    if (prefersReducedMotion()) map.setView(target, zoom, { animate: false });
-    else map.flyTo(target, zoom, { duration: 0.6 });
-    markerRefs.current[recycler.id]?.openPopup();
-  }, [id, map, markerRefs]);
+    if (prefersReducedMotion()) {
+      map.setView(target, zoom, { animate: false });
+      markerRefs.current[recycler.id]?.openPopup();
+      return undefined;
+    }
+    // Close any open popup first: its auto-pan would otherwise interrupt the flight.
+    map.closePopup();
+    map.flyTo(target, zoom, { duration: 0.8 });
+    // When the flight lands: open the popup and bounce the pin once. The listener is
+    // added a frame later so a move event already queued doesn't count as landing;
+    // the timer covers a flight that ends without one.
+    let done = false;
+    const land = () => {
+      if (done) return;
+      done = true;
+      const marker = markerRefs.current[recycler.id];
+      marker?.openPopup();
+      bounce(marker);
+    };
+    const frame = requestAnimationFrame(() => map.once('moveend', land));
+    const timer = setTimeout(land, 1100);
+    return () => {
+      done = true;
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      map.off('moveend', land);
+    };
+  }, [id, nonce, map, markerRefs]);
+  return null;
+}
+
+/** The pin of the card under the cursor grows a little. */
+function HighlightHovered({ hoveredId, markerRefs, deps }) {
+  useEffect(() => {
+    Object.entries(markerRefs.current).forEach(([rid, marker]) => {
+      pinOf(marker)?.classList.toggle('pm-pin--hover', rid === hoveredId);
+    });
+  }, [hoveredId, markerRefs, deps]);
   return null;
 }
 
@@ -61,7 +114,7 @@ function FocusSelected({ recycler, markerRefs }) {
  * `focusIds`: when given, the map zooms to just these recyclers (and the user) instead of all of them.
  * A recycler with a `rank` gets a numbered mustard pin.
  */
-export default function RecyclerMap({ recyclers, selectedId, onSelect, userLocation, focusIds }) {
+export default function RecyclerMap({ recyclers, selectedId, onSelect, userLocation, focusIds, focusNonce = 0, hoveredId = null }) {
   const markerRefs = useRef({});
   const mapped = useMemo(() => recyclers.filter(hasCoordinates), [recyclers]);
   const focused = focusIds ? mapped.filter((r) => focusIds.includes(r.id)) : mapped;
@@ -81,7 +134,7 @@ export default function RecyclerMap({ recyclers, selectedId, onSelect, userLocat
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <FitToMarkers points={points} userLocation={userLocation} />
-      <FocusSelected recycler={selected} markerRefs={markerRefs} />
+      <FocusSelected recycler={selected} markerRefs={markerRefs} nonce={focusNonce} />
 
       {userLocation && (
         <CircleMarker
@@ -116,6 +169,9 @@ export default function RecyclerMap({ recyclers, selectedId, onSelect, userLocat
           </Popup>
         </Marker>
       ))}
+
+      {/* After the markers, so it runs once they have swapped icons for a new selection. */}
+      <HighlightHovered hoveredId={hoveredId} markerRefs={markerRefs} deps={`${selectedId}|${mapped.length}`} />
     </MapContainer>
   );
 }

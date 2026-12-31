@@ -15,7 +15,7 @@ import { apiErrorMessage } from '../lib/api';
 import { USE_MOCK } from '../lib/config';
 import { listRecyclers, searchRecyclers } from '../lib/endpoints';
 import { directionsUrl, geolocationErrorMessage, hasCoordinates } from '../lib/geo';
-import { RECOMMEND_RADIUS_KM, aboutDistance, rankRecyclers } from '../lib/ranking';
+import { RECOMMEND_RADIUS_KM, aboutDistance, rankCityRecyclers, rankRecyclers } from '../lib/ranking';
 
 // Leaflet is only downloaded when this page is opened.
 const RecyclerMap = lazy(() => import('../components/RecyclerMap'));
@@ -111,7 +111,12 @@ export default function Recyclers() {
   }
 
   const ranking = useMemo(
-    () => (mode === 'near' ? rankRecyclers(state.recyclers, location) : null),
+    () =>
+      mode === 'near'
+        ? rankRecyclers(state.recyclers, location)
+        : mode === 'city'
+          ? rankCityRecyclers(state.recyclers)
+          : null,
     [mode, state.recyclers, location],
   );
   const recyclers = ranking ? ranking.ordered : state.recyclers;
@@ -121,12 +126,12 @@ export default function Recyclers() {
 
   // Zoom to the user and the recommended shops; if none is close, to the nearest few.
   const focusIds = useMemo(() => {
-    if (!ranking) return undefined;
+    if (mode !== 'near') return undefined;
     const ids = (recommended.length ? recommended : ranking.ordered.filter((r) => r.distance !== null).slice(0, 3)).map(
       (r) => r.id,
     );
     return ids;
-  }, [ranking, recommended]);
+  }, [mode, ranking, recommended]);
 
   const locateLabel = locating
     ? 'Finding you…'
@@ -271,14 +276,15 @@ export default function Recyclers() {
             </div>
 
             <div className="min-w-0 space-y-8 lg:order-1">
-              {mode === 'near' && recommended.length > 0 && (
+              {recommended.length > 0 && (
                 <section aria-labelledby="recommended-heading">
                   <h2 id="recommended-heading" className="text-2xl">
-                    Recommended near you
+                    {mode === 'near' ? 'Recommended near you' : `Recommended in ${activeCity}`}
                   </h2>
                   <p className="mt-1 text-sm text-ink/80">
-                    {recommended.length === 1 ? 'The closest verified recycler' : `The ${recommended.length} best-placed verified recyclers`}{' '}
-                    within {RECOMMEND_RADIUS_KM} km.
+                    {mode === 'near'
+                      ? `${recommended.length === 1 ? 'The closest verified recycler' : `The ${recommended.length} best-placed verified recyclers`} within ${RECOMMEND_RADIUS_KM} km.`
+                      : 'Verified recyclers here that list contact details and a map location come first.'}
                   </p>
                   <ol className="mt-4 space-y-4">
                     {recommended.map((r) => (
@@ -301,10 +307,10 @@ export default function Recyclers() {
 
               {others.length > 0 && (
                 <section aria-labelledby="others-heading">
-                  <h2 id="others-heading" className={mode === 'near' ? 'text-2xl' : 'sr-only'}>
-                    {mode === 'near' ? (recommended.length ? 'More recyclers' : 'Nearest recyclers') : 'Recyclers'}
+                  <h2 id="others-heading" className={mode === 'near' || recommended.length ? 'text-2xl' : 'sr-only'}>
+                    {recommended.length ? 'More recyclers' : mode === 'near' ? 'Nearest recyclers' : 'Recyclers'}
                   </h2>
-                  <ul className={`space-y-4 ${mode === 'near' ? 'mt-4' : ''}`}>
+                  <ul className={`space-y-4 ${mode === 'near' || recommended.length ? 'mt-4' : ''}`}>
                     {others.map((r) => (
                       <li key={r.id}>{renderCard(r)}</li>
                     ))}
@@ -332,12 +338,12 @@ export default function Recyclers() {
 
 function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
   const mapped = hasCoordinates(r);
-  const surface = r.rank
-    ? 'border-2 border-mustard bg-[color-mix(in_srgb,var(--color-mustard)_12%,white)]'
-    : 'border border-ink/8 bg-white';
+  // Recommended: light yellow with a mustard border. Selected on the map: green border, background kept.
+  const background = r.rank ? 'bg-mustard-tint' : 'bg-white';
+  const border = selected ? 'border-forest ring-1 ring-forest' : r.rank ? 'border-mustard' : 'border-ink/8';
   return (
-    <article className={`rounded-3xl p-6 ${surface} ${selected ? 'ring-2 ring-forest' : ''}`}>
-      <div className="flex items-start justify-between gap-3">
+    <article className={`rounded-3xl border p-6 ${background} ${border}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-start gap-3">
           {r.rank && (
             <span
@@ -352,10 +358,10 @@ function RecyclerCard({ recycler: r, selected, onShowOnMap, onHandover }) {
             {r.name}
           </h3>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {r.rank && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-mustard px-3 py-0.5 text-sm text-ink" aria-hidden="true">
-              <Star size={14} aria-hidden="true" /> Recommended
+            <span className="inline-flex items-center gap-1 rounded-full bg-mustard px-2.5 py-0.5 text-sm text-ink" aria-hidden="true">
+              <Star size={13} aria-hidden="true" /> Recommended
             </span>
           )}
           {r.is_verified && (

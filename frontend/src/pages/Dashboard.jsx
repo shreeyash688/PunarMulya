@@ -1,23 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Camera, Check, ChevronRight, History, IndianRupee, MapPin, Package, Recycle } from 'lucide-react';
+import { AlertCircle, ArrowRight, Camera, Check } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import LeavesBackdrop from '../components/LeavesBackdrop';
 import ShopCard from '../components/ShopCard';
-import { ButtonLink, Card, EmptyState, ErrorState, LinkCard, LoadingState, StatusTag, useDocumentTitle } from '../components/ui';
+import { ButtonLink, Card, ErrorState, LoadingState, StatusTag, useDocumentTitle } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { getDashboardSummary, listDevices, listScans } from '../lib/endpoints';
 import { capitalise, formatDate, rupees } from '../lib/format';
 import { fetchScanTotals } from '../lib/inventory';
-import { RECYCLING_STATUSES, SCAN_STATUSES, partsSummary } from '../lib/scans';
+import { RECYCLING_STATUSES, partsSummary } from '../lib/scans';
 
-const RECENT_COUNT = 4;
-
-const quickActions = [
-  { to: '/inventory', icon: Package, label: 'View your inventory' },
-  { to: '/recyclers', icon: MapPin, label: 'Find a verified recycler' },
-  { to: '/history', icon: History, label: 'See scan and handover history' },
-];
+const RECENT_COUNT = 5;
 
 export default function Dashboard() {
   const { profile } = useAuth();
@@ -71,120 +65,65 @@ export default function Dashboard() {
 
   if (state.status === 'loading') {
     return (
-      <>
+      <div className="relative isolate">
         {greeting}
         <LoadingState label="Loading your dashboard" />
-      </>
+      </div>
     );
   }
 
   if (state.status === 'error') {
     return (
-      <>
+      <div className="relative isolate">
         {greeting}
         <div className="mt-10">
           <ErrorState title="Couldn’t load your dashboard" message={state.error} onRetry={load} />
         </div>
-      </>
+      </div>
     );
   }
 
   const { summary, recent, deviceNames } = state;
-  const isNew = summary.total_devices === 0 && summary.total_scans === 0;
-
-  const quickActionList = (
-    <section aria-labelledby="actions-heading">
-      <h2 id="actions-heading" className="mb-4 text-2xl">
-        Quick actions
-      </h2>
-      <ul className="divide-y divide-ink/10">
-        {quickActions.map(({ to, icon: Icon, label }) => (
-          <li key={to}>
-            <Link
-              to={to}
-              className="fx-slide -mx-3 flex min-h-11 items-center gap-3 px-3 py-4 text-lg transition-colors duration-150 hover:text-forest"
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span className="flex-1">{label}</span>
-              <ChevronRight size={18} className="fx-arrow" aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-
-  // A brand-new account has nothing to total yet, so show the first step instead of a row of zeros.
-  if (isNew) {
-    return (
-      <>
-        {greeting}
-        <div className="mt-10 grid gap-10 lg:grid-cols-[2fr_1fr] lg:items-start lg:gap-8">
-          <div className="space-y-8">
-          <EmptyState
-            lively
-            icon={Camera}
-            title="Start with your first scan"
-            message="Add a device and a photo. You’ll see the parts we can identify and an approximate value for their recoverable materials."
-            action={
-              <ButtonLink to="/scan">
-                <Camera size={18} aria-hidden="true" /> Scan a device
-              </ButtonLink>
-            }
-          />
-          <HowItWorks summary={summary} />
-          </div>
-          <div className="space-y-10">
-            {quickActionList}
-            <ShopCard />
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  const scanOutcomes = (
-    <Breakdown
-      title="Scan outcomes"
-      counts={summary.scan_summary}
-      order={SCAN_STATUSES}
-      empty="No scans yet."
-      link={{ to: '/history', label: 'See scan history' }}
-    />
-  );
-  const handoverStatus = (
-    <Breakdown
-      title="Handover status"
-      counts={summary.recycling_summary}
-      order={RECYCLING_STATUSES}
-      empty="No handovers yet."
-      link={{ to: '/recyclers', label: 'Find a recycler' }}
-    />
-  );
-  // Three or more recent scans make the middle column tall: put both status cards on the left.
-  const stackStatus = (recent?.length ?? 0) >= 3;
+  const scanCounts = summary.scan_summary ?? {};
+  const hasEstimate = (scanCounts.completed ?? 0) > 0;
+  // Scans that still need attention, shown on the summary card (real counts only).
+  const attention = [
+    ['failed', scanCounts.failed ?? 0],
+    ['pending', scanCounts.pending ?? 0],
+    ['processing', scanCounts.processing ?? 0],
+  ].filter(([, n]) => n > 0);
 
   return (
     <>
-      {greeting}
+      {/* Rows 1 and 2 share one positioned band, so the faint leaves stay behind them only. */}
+      <div className="relative isolate">
+        {greeting}
 
-      {/* Laptops: three columns that stack on their own, with "How it works" under the
-          first two. With a long recent-scans list both status cards go under the value
-          so the columns end at about the same height. Phones: one column, ordered below. */}
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_1.4fr_1fr] lg:items-start lg:gap-8">
-        <div className="contents lg:flex lg:flex-col lg:gap-8">
-          <section aria-labelledby="value-heading" className="order-1 lg:order-none">
-            <h2 id="value-heading" className="sr-only">
+        {/* ROW 2: one summary card */}
+        <section
+          aria-labelledby="value-heading"
+          className="mt-8 grid gap-6 rounded-3xl border border-ink/8 bg-white/80 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-10"
+        >
+          <div className="min-w-0">
+            <h2 id="value-heading" className="text-muted">
               Estimated material value
             </h2>
-            <p className="num text-[2.75rem] leading-none tracking-tight sm:text-6xl lg:text-[2.75rem] xl:text-5xl">
-              ≈ <span className="whitespace-nowrap">{rupees(summary.total_material_value)}</span>
+            {hasEstimate ? (
+              <p className="num mt-1 text-[2.75rem] leading-none tracking-tight sm:text-6xl">
+                ≈ <span className="whitespace-nowrap">{rupees(summary.total_material_value)}</span>
+              </p>
+            ) : (
+              <p className="mt-1 text-3xl leading-tight sm:text-4xl">No estimate yet</p>
+            )}
+            <p className="mt-3 text-ink/80">
+              {hasEstimate
+                ? 'From your completed scans. An approximate estimate, not a selling price.'
+                : 'Complete a scan to see an approximate value for its recoverable materials.'}
             </p>
-            <p className="mt-4 text-ink/80">
-              Approximate recoverable material value across all your completed scans. It is an estimate, not a selling price.
-            </p>
+          </div>
 
-            <dl className="mt-8 grid grid-cols-3 gap-2 rounded-3xl bg-mustard p-6">
+          <div className="rounded-3xl bg-mustard p-6 lg:min-w-[26rem]">
+            <dl className="grid grid-cols-3 gap-2">
               {[
                 ['Devices', summary.total_devices],
                 ['Scans', summary.total_scans],
@@ -196,74 +135,188 @@ export default function Dashboard() {
                 </div>
               ))}
             </dl>
-          </section>
-          <div className="order-4 lg:order-none">{scanOutcomes}</div>
-          {stackStatus && <div className="order-5 lg:order-none">{handoverStatus}</div>}
-        </div>
+            {attention.length > 0 && (
+              <p className="mt-4 flex flex-wrap items-center gap-x-3 border-t border-ink/15 pt-3">
+                <AlertCircle size={18} className="shrink-0" aria-hidden="true" />
+                <span className="num">
+                  {attention.map(([status, n]) => `${n} ${status === 'processing' ? 'analysing' : status}`).join(' · ')}
+                </span>
+                <Link to="/history" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+                  Review in History
+                </Link>
+              </p>
+            )}
+          </div>
+        </section>
+      </div>
 
-        <div className="contents lg:flex lg:flex-col lg:gap-8">
-          <section aria-labelledby="recent-heading" className="order-2 lg:order-none">
-            <div className="mb-4 flex items-baseline justify-between gap-3">
+      {/* ROW 3: progress, hidden once every step is done */}
+      <Progress summary={summary} />
+
+      {/* ROW 4 */}
+      <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <section aria-labelledby="recent-heading" className="lg:col-span-8">
+          <Card padding="p-0" className="flex h-full flex-col">
+            <div className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
               <h2 id="recent-heading" className="text-2xl">
                 Recent scans
               </h2>
               {recent?.length > 0 && (
-                <Link to="/history" className="inline-flex min-h-11 items-center text-forest underline-offset-4 hover:underline">
-                  View all
+                <Link to="/history" className="inline-flex min-h-11 items-center gap-1.5 text-forest underline-offset-4 hover:underline">
+                  View all <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               )}
             </div>
 
             {recent === null ? (
-              <ErrorState title="Recent scans unavailable" message="Your scans couldn’t be loaded." onRetry={load} />
+              <div className="px-6 pb-6">
+                <ErrorState title="Recent scans unavailable" message="Your scans couldn’t be loaded." onRetry={load} />
+              </div>
             ) : recent.length === 0 ? (
-              <EmptyState
-                title="No scans yet"
-                message="Scan a device to see its detected parts and estimated value here."
-                action={<ButtonLink to="/scan">Scan a device</ButtonLink>}
-              />
+              <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 pt-4 pb-10 text-center">
+                <span className="grid size-12 place-items-center rounded-full bg-sage text-forest">
+                  <Camera size={22} aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xl font-medium">No scans yet</p>
+                  <p className="mt-1 text-muted">
+                    Add a device and a photo. You’ll see the parts found and an approximate material value.
+                  </p>
+                </div>
+                <ButtonLink to="/scan">
+                  <Camera size={18} aria-hidden="true" /> Scan a device
+                </ButtonLink>
+              </div>
             ) : (
-              <ul className="fx-stagger space-y-4">
-                {recent.map((s) => (
-                  <li key={s.id}>
-                    <LinkCard to={`/scans/${s.id}`} padding="p-6">
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="min-w-0 break-words text-xl font-medium">{deviceNames[s.device_id] ?? 'Device'}</h3>
-                        <StatusTag status={s.scan_status} />
-                      </div>
-                      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-ink/10 pt-4">
-                        <p className="min-w-0 text-sm text-muted">
-                          {partsSummary(s)}
-                          <br />
-                          <span className="num">{formatDate(s.scanned_at)}</span>
-                        </p>
-                        <p className="num whitespace-nowrap text-2xl">
-                          {s.scan_status !== 'completed'
-                            ? ''
-                            : totals[s.id] === undefined
-                              ? '…'
-                              : `≈ ${rupees(totals[s.id])}`}
-                        </p>
-                      </div>
-                    </LinkCard>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="fx-stagger border-t border-ink/10">
+                  {recent.map((s) => (
+                    <li key={s.id} className="border-b border-ink/10 last:border-b-0">
+                      <ScanRow scan={s} name={deviceNames[s.device_id] ?? 'Device'} total={totals[s.id]} />
+                    </li>
+                  ))}
+                </ul>
+                {/* With only a few scans the card is taller than its rows: use the space for the next scan. */}
+                {recent.length < 3 && (
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 border-t border-ink/10 px-6 py-6 text-center">
+                    <p className="text-muted">Each scan adds its parts and an approximate value here.</p>
+                    <Link to="/scan" className="inline-flex min-h-11 items-center gap-1.5 text-forest underline-offset-4 hover:underline">
+                      <Camera size={16} aria-hidden="true" /> Scan another device
+                    </Link>
+                  </div>
+                )}
+              </>
             )}
-          </section>
-          {!stackStatus && <div className="order-5 lg:order-none">{handoverStatus}</div>}
-        </div>
+          </Card>
+        </section>
 
-        <div className="order-3 space-y-10 lg:order-none lg:col-start-3 lg:row-span-2 lg:row-start-1">
-          {quickActionList}
+        <div className="flex flex-col gap-6 lg:col-span-4">
+          <Breakdown
+            className="lg:flex-1"
+            title="Handover status"
+            counts={summary.recycling_summary}
+            order={RECYCLING_STATUSES}
+            empty="No handovers yet. Hand a scanned device to a verified recycler."
+            link={{ to: '/recyclers', label: 'Find a recycler' }}
+          />
           <ShopCard />
-        </div>
-
-        <div className="order-6 lg:order-none lg:col-span-2">
-          <HowItWorks summary={summary} />
         </div>
       </div>
     </>
+  );
+}
+
+/** One compact row in "Recent scans": device, parts, date, status and value. The whole row is a link. */
+function ScanRow({ scan, name, total }) {
+  const value = scan.scan_status !== 'completed' ? '' : total === undefined ? '…' : `≈ ${rupees(total)}`;
+  return (
+    <Link
+      to={`/scans/${scan.id}`}
+      className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-6 py-3.5 transition-colors duration-150 hover:bg-ivory focus-visible:bg-ivory sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)_5.5rem_6.5rem_6.5rem]"
+    >
+      <span className="min-w-0 truncate font-medium group-hover:text-forest">{name}</span>
+      <span className="justify-self-end sm:order-4 sm:justify-self-start">
+        <StatusTag status={scan.scan_status} />
+      </span>
+      <span className="min-w-0 truncate text-sm text-muted sm:order-2" title={partsSummary(scan)}>
+        {partsSummary(scan)}
+      </span>
+      <span className="num hidden text-sm text-muted sm:order-3 sm:block">{formatDate(scan.scanned_at)}</span>
+      <span className="num justify-self-end whitespace-nowrap text-lg sm:order-5">
+        {value}
+        <span className="sr-only sm:hidden">, {formatDate(scan.scanned_at)}</span>
+      </span>
+      <span className="num col-span-2 -mt-1 text-sm text-muted sm:hidden" aria-hidden="true">
+        {formatDate(scan.scanned_at)}
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * Slim three-step progress from the user's real summary. Done steps are ticked;
+ * the next step links to its page. Hidden once all three are done.
+ */
+function Progress({ summary }) {
+  const steps = [
+    { label: 'Scan', to: '/scan', done: summary.total_scans > 0 },
+    { label: 'See value', to: '/history', done: (summary.scan_summary?.completed ?? 0) > 0 },
+    { label: 'Hand over', to: '/recyclers', done: summary.total_recycling_records > 0 },
+  ];
+  const next = steps.findIndex((s) => !s.done);
+  if (next === -1) return null;
+  return (
+    <nav aria-label="Your progress" className="mt-6">
+      <ol className="flex items-center gap-1.5 rounded-full border border-ink/8 bg-white px-3 text-[0.95rem] sm:gap-3 sm:px-5 sm:text-base">
+        {steps.map((step, i) => (
+          <li key={step.label} className={`flex items-center gap-1.5 sm:gap-3 ${i > 0 ? 'flex-1' : ''}`}>
+            {i > 0 && (
+              <span
+                className={`h-0.5 min-w-2 flex-1 rounded-full ${steps[i - 1].done ? 'bg-forest' : 'bg-ink/10'}`}
+                aria-hidden="true"
+              />
+            )}
+            <ProgressStep step={step} index={i} isNext={i === next} />
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function ProgressStep({ step, index, isNext }) {
+  const dot = step.done ? (
+    <span className="grid size-6 place-items-center rounded-full bg-forest text-white">
+      <Check size={14} aria-hidden="true" />
+    </span>
+  ) : (
+    <span
+      className={`num grid size-6 place-items-center rounded-full text-sm ${isNext ? 'bg-mustard text-ink' : 'bg-ink/5 text-muted'}`}
+      aria-hidden="true"
+    >
+      {index + 1}
+    </span>
+  );
+  if (isNext) {
+    return (
+      <Link
+        to={step.to}
+        aria-current="step"
+        className="fx-slide inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap font-medium sm:gap-2 text-forest underline-offset-4 hover:underline"
+      >
+        {dot}
+        {step.label}
+        <span className="sr-only"> (next step)</span>
+        <ArrowRight size={16} className="fx-arrow hidden sm:block" aria-hidden="true" />
+      </Link>
+    );
+  }
+  return (
+    <span className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap sm:gap-2 ${step.done ? '' : 'text-muted'}`}>
+      {dot}
+      {step.label}
+      <span className="sr-only">{step.done ? ' (done)' : ' (not started)'}</span>
+    </span>
   );
 }
 
@@ -285,13 +338,13 @@ function BrushName({ children }) {
 }
 
 /** One status breakdown from the dashboard summary (real counts only), with a bar per status. */
-function Breakdown({ title, counts = {}, order, empty, link }) {
+function Breakdown({ title, counts = {}, order, empty, link, className = '' }) {
   const entries = [...order.filter((k) => counts[k]), ...Object.keys(counts).filter((k) => !order.includes(k) && counts[k])].map(
     (k) => [k, counts[k]],
   );
   const total = entries.reduce((sum, [, n]) => sum + n, 0);
   return (
-    <Card padding="p-6" className="flex flex-col">
+    <Card padding="p-6" className={`flex flex-col ${className}`}>
       <h2 className="text-xl font-medium">{title}</h2>
       {entries.length === 0 ? (
         <p className="mt-2 text-muted">{empty}</p>
@@ -319,70 +372,5 @@ function Breakdown({ title, counts = {}, order, empty, link }) {
         </Link>
       )}
     </Card>
-  );
-}
-
-/**
- * The three steps of the app, each linking to its page. A step is marked done
- * only from the user's real dashboard summary.
- */
-function HowItWorks({ summary }) {
-  const steps = [
-    {
-      icon: Camera,
-      title: 'Scan a device',
-      text: 'Add a device and a photo of it.',
-      to: '/scan',
-      link: 'Start a scan',
-      done: summary.total_scans > 0,
-    },
-    {
-      icon: IndianRupee,
-      title: 'See the estimated value',
-      text: 'Check the parts found and an approximate material value.',
-      to: '/history',
-      link: 'View your scans',
-      done: (summary.scan_summary?.completed ?? 0) > 0,
-    },
-    {
-      icon: Recycle,
-      title: 'Hand it to a verified recycler',
-      text: 'Find a verified recycler and record the handover.',
-      to: '/recyclers',
-      link: 'Find a recycler',
-      done: summary.total_recycling_records > 0,
-    },
-  ];
-  return (
-    <section aria-labelledby="how-heading" className="rounded-3xl border border-ink/8 bg-white p-6 sm:p-8">
-      <h2 id="how-heading" className="text-2xl">
-        How it works
-      </h2>
-      <ol className="mt-6 grid gap-6 md:grid-cols-3 md:gap-8">
-        {steps.map(({ icon: Icon, title, text, to, link, done }, i) => (
-          <li key={to} className="flex flex-col">
-            <div className="flex items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-sage text-forest">
-                <Icon size={20} aria-hidden="true" />
-              </span>
-              <span className="num text-sm text-muted">Step {i + 1}</span>
-              {done && (
-                <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-sage px-2.5 py-0.5 text-sm text-forest">
-                  <Check size={14} aria-hidden="true" /> Done
-                </span>
-              )}
-            </div>
-            <h3 className="mt-3 text-lg font-medium">{title}</h3>
-            <p className="mt-1 text-muted">{text}</p>
-            <Link
-              to={to}
-              className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-2 text-forest underline-offset-4 hover:underline"
-            >
-              {link} <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }

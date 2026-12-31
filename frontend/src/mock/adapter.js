@@ -239,7 +239,10 @@ route('GET', '/material-estimates/:id', ({ user, db, params }) => {
 
 const byName = (a, b) => a.name.localeCompare(b.name);
 
-route('GET', '/recyclers/', ({ db }) => db.recyclers.filter((r) => r.is_verified).sort(byName));
+// RecyclerResponse has no owner_id, so it is never sent back.
+const publicRecycler = ({ owner_id: _owner, ...recycler }) => recycler;
+
+route('GET', '/recyclers/', ({ db }) => db.recyclers.filter((r) => r.is_verified).sort(byName).map(publicRecycler));
 
 route('GET', '/recyclers/search', ({ db, query }) => {
   if (query.city === undefined) {
@@ -247,13 +250,60 @@ route('GET', '/recyclers/search', ({ db, query }) => {
   }
   const city = String(query.city).trim().toLowerCase();
   if (!city) return [];
-  return db.recyclers.filter((r) => r.is_verified && r.city.toLowerCase().includes(city)).sort(byName);
+  return db.recyclers
+    .filter((r) => r.is_verified && r.city.toLowerCase().includes(city))
+    .sort(byName)
+    .map(publicRecycler);
+});
+
+// Registered before /recyclers/:id, in the same order as the backend.
+route('GET', '/recyclers/my-shop', ({ user, db }) => {
+  const shop = db.recyclers
+    .filter((r) => r.owner_id === user.id)
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+  if (!shop) throw new HttpError(404, 'You have not registered a shop yet');
+  return publicRecycler(shop);
 });
 
 route('GET', '/recyclers/:id', ({ db, params }) => {
   const recycler = db.recyclers.find((r) => r.id === params.id && r.is_verified);
   if (!recycler) throw new HttpError(404, 'Recycler not found');
-  return recycler;
+  return publicRecycler(recycler);
+});
+
+// Same rules as register_shop_for_user: active profile required, four text fields
+// must not be blank, and the shop always starts unverified.
+route('POST', '/recyclers/register-shop', ({ user, db, body }) => {
+  for (const field of ['name', 'address', 'city', 'state']) requireField(body, field);
+  if (body.email != null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
+    throw new HttpError(422, [
+      { loc: ['body', 'email'], msg: 'value is not a valid email address: An email address must have an @-sign.', type: 'value_error' },
+    ]);
+  }
+  const profile = db.users[user.id];
+  if (!profile || !profile.is_active) throw new HttpError(403, 'Active user account required');
+  for (const field of ['name', 'address', 'city', 'state']) {
+    if (typeof body[field] !== 'string' || !body[field].trim()) {
+      throw new HttpError(400, `${field} is required and cannot be empty`);
+    }
+  }
+  const shop = {
+    id: uuid(),
+    owner_id: user.id,
+    name: body.name.trim(),
+    address: body.address.trim(),
+    city: body.city.trim(),
+    state: body.state.trim(),
+    pincode: body.pincode ?? null,
+    contact_number: body.contact_number ?? null,
+    email: body.email ?? null,
+    latitude: body.latitude ?? null,
+    longitude: body.longitude ?? null,
+    is_verified: false,
+    created_at: nowIso(),
+  };
+  db.recyclers.push(shop);
+  return [201, publicRecycler(shop)];
 });
 
 // ---------------- RECYCLING RECORDS ----------------

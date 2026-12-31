@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Camera, ChevronRight, History, MapPin, Package } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import LeavesBackdrop from '../components/LeavesBackdrop';
+import ShopCard from '../components/ShopCard';
 import { ButtonLink, EmptyState, ErrorState, LinkCard, LoadingState, StatusTag, useDocumentTitle } from '../components/ui';
 import { apiErrorMessage } from '../lib/api';
 import { getDashboardSummary, listDevices, listScans } from '../lib/endpoints';
@@ -112,7 +113,7 @@ export default function Dashboard() {
     return (
       <>
         {greeting}
-        <div className="mt-10 grid gap-10 lg:grid-cols-[2fr_1fr] lg:gap-8">
+        <div className="mt-10 grid gap-10 lg:grid-cols-[2fr_1fr] lg:items-start lg:gap-8">
           <EmptyState
             title="Start with your first scan"
             message="Add a device and a photo. You’ll see the parts we can identify and an approximate value for their recoverable materials."
@@ -122,7 +123,10 @@ export default function Dashboard() {
               </ButtonLink>
             }
           />
-          {quickActionList}
+          <div className="space-y-10">
+            {quickActionList}
+            <ShopCard />
+          </div>
         </div>
       </>
     );
@@ -210,6 +214,7 @@ export default function Dashboard() {
 
         <div className="space-y-10">
           {quickActionList}
+          <ShopCard />
           <div className="grid grid-cols-2 gap-6 lg:grid-cols-1">
             <Breakdown title="Scan outcomes" counts={summary.scan_summary} order={SCAN_STATUSES} />
             <Breakdown title="Handover status" counts={summary.recycling_summary} order={RECYCLING_STATUSES} empty="No handovers yet" />

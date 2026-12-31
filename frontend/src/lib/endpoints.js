@@ -27,6 +27,19 @@ export const listRecyclers = () => data(api.get('/recyclers/'));
 export const searchRecyclers = (city) => data(api.get('/recyclers/search', { params: { city } }));
 export const getRecycler = (id) => data(api.get(`/recyclers/${id}`));
 
+// Shop registration. A new shop starts unverified; only an administrator can verify it.
+export const registerShop = (payload) => data(api.post('/recyclers/register-shop', payload));
+
+/** The user's own shop, or null when they haven't registered one (the backend answers 404). */
+export async function getMyShop() {
+  try {
+    return await data(api.get('/recyclers/my-shop'));
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    throw error;
+  }
+}
+
 // Recycling records. Users can create them; only admins/recyclers can change status.
 export const createRecyclingRecord = (payload) => data(api.post('/recycling-records/', payload));
 export const listDeviceRecyclingRecords = (deviceId) => data(api.get(`/recycling-records/device/${deviceId}`));

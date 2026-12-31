@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authClient } from './authClient';
-import { api, apiErrorMessage } from '../lib/api';
+import { api, apiErrorMessage, clearApiCache } from '../lib/api';
 
 const AuthContext = createContext(null);
 
@@ -52,6 +52,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    clearApiCache(); // never show one account's cached lists to another
     if (!userId) {
       requestId.current += 1;
       setProfileState(PROFILE_IDLE);

@@ -6,8 +6,8 @@ import { SampleBadge, useDocumentTitle } from './ui';
 export default function AuthShell({ title, description, children, footer }) {
   useDocumentTitle(title);
   return (
-    <div className="flex min-h-screen flex-col px-4 py-6 sm:py-10">
-      <Link to="/" className="mx-auto text-2xl font-bold tracking-tight">
+    <div className="pm-container flex min-h-screen flex-col py-6 sm:py-10">
+      <Link to="/" className="mx-auto inline-flex min-h-11 items-center text-2xl font-bold tracking-tight">
         PunarMulya
       </Link>
 

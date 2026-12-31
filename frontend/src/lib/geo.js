@@ -16,11 +16,6 @@ export function distanceKm(a, b) {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
 
-export function formatDistance(km) {
-  if (km < 1) return `${Math.round(km * 1000)} m`;
-  return `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString('en-IN')} km`;
-}
-
 export function directionsUrl(r) {
   return `https://www.openstreetmap.org/directions?route=%3B${r.latitude}%2C${r.longitude}`;
 }

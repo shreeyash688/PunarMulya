@@ -5,7 +5,6 @@ import Dialog from '../components/Dialog';
 import { Button, Card, PageHeader, SampleBadge } from '../components/ui';
 import { USE_MOCK } from '../lib/config';
 import { capitalise, formatDate } from '../lib/format';
-import { resetSampleData } from '../mock/db';
 
 export default function Profile() {
   const { profile, reloadProfile, signOut } = useAuth();
@@ -21,6 +20,7 @@ export default function Profile() {
   ];
 
   async function handleReset() {
+    const { resetSampleData } = await import('../mock/db');
     resetSampleData();
     await signOut();
   }

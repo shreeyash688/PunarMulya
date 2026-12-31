@@ -16,6 +16,8 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Keep the page edges still when moving between short and long pages. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -157,6 +159,37 @@
   color: var(--color-ink);
   font: 700 15px/1 var(--font-sans);
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* One container for every page: nav, headings, dividers and content share these edges. */
+.pm-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+@media (min-width: 640px) {
+  .pm-container {
+    padding-inline: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .pm-container {
+    padding-inline: 32px;
+  }
+}
+@media (min-width: 1440px) {
+  .pm-container {
+    padding-inline: 48px;
+  }
+}
+
+/* Map zoom buttons: 44px touch targets. Extra specificity because leaflet.css loads later. */
+.leaflet-container .leaflet-bar.leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
 }
 
 .leaflet-container {

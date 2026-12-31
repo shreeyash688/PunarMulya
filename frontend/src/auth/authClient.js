@@ -1,57 +1,48 @@
 // One sign-in interface for both modes:
 // getSession, onChange, signIn, signUp, signOut, getAccessToken.
 
-import { createClient } from '@supabase/supabase-js';
-import { CONFIG_ERROR, SUPABASE_ANON_KEY, SUPABASE_URL, USE_MOCK } from '../lib/config';
-import { mockAuthClient } from '../mock/auth';
+import { CONFIG_ERROR, USE_MOCK } from '../lib/config';
 
-function createSupabaseAuthClient() {
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true },
-  });
+// Only the client for the current mode is downloaded: Supabase in a real
+// build, the simulated sign-in in sample mode.
+const loadClient = USE_MOCK
+  ? () => import('../mock/auth').then((m) => m.mockAuthClient)
+  : () => import('./supabaseClient').then((m) => m.createSupabaseAuthClient());
 
+let clientPromise = null;
+// A failed download (e.g. offline) is not remembered, so the next call tries again.
+const client = () =>
+  (clientPromise ??= loadClient().catch((error) => {
+    clientPromise = null;
+    throw error;
+  }));
+
+function createLazyAuthClient() {
   return {
-    async getSession() {
-      const { data, error } = await supabase.auth.getSession();
-      if (error) throw error;
-      return data.session;
-    },
+    getSession: async () => (await client()).getSession(),
     onChange(callback) {
-      // Keep this callback synchronous: Supabase warns against awaiting its own calls here.
-      const { data } = supabase.auth.onAuthStateChange((_event, session) => callback(session));
-      return () => data.subscription.unsubscribe();
-    },
-    async signIn({ email, password }) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      return data.session;
-    },
-    async signUp({ email, password, fullName }) {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { full_name: fullName },
-          emailRedirectTo: `${window.location.origin}/login`,
-        },
+      let unsubscribe = null;
+      let cancelled = false;
+      client().then((c) => {
+        if (!cancelled) unsubscribe = c.onChange(callback);
       });
-      if (error) throw error;
-      // With email confirmation on, Supabase returns a user but no session.
-      return { session: data.session, needsConfirmation: !data.session };
+      return () => {
+        cancelled = true;
+        unsubscribe?.();
+      };
     },
-    async signOut() {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-    },
-    async getAccessToken() {
-      const { data } = await supabase.auth.getSession();
-      return data.session?.access_token ?? null;
-    },
+    signIn: async (credentials) => (await client()).signIn(credentials),
+    signUp: async (details) => (await client()).signUp(details),
+    signOut: async () => (await client()).signOut(),
+    getAccessToken: async () => (await client()).getAccessToken(),
   };
 }
 
 /** null when sign-in is misconfigured; CONFIG_ERROR then explains why. */
-export const authClient = USE_MOCK ? mockAuthClient : CONFIG_ERROR ? null : createSupabaseAuthClient();
+export const authClient = CONFIG_ERROR ? null : createLazyAuthClient();
+
+// Start downloading the client straight away: the app needs the session before showing any page.
+if (authClient) client().catch(() => {});
 
 export function authErrorMessage(error) {
   const message = error?.message ?? '';

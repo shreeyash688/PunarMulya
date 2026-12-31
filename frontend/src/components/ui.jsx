@@ -265,7 +265,7 @@ export function FormError({ children }) {
 export function FullPageMessage({ title, message, action }) {
   useDocumentTitle(title);
   return (
-    <div className="grid min-h-screen place-items-center px-4">
+    <div className="pm-container grid min-h-screen place-items-center">
       <div className="max-w-md text-center">
         <h1 className="text-[2.25rem] leading-[1.1] tracking-[-0.02em]">{title}</h1>
         {message && <p className="mt-3 text-ink/80">{message}</p>}

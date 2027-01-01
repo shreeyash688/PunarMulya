@@ -1,3 +1,7 @@
+from types import SimpleNamespace
+
+from app.database.connection import get_db
+import app.api.v1.api as auth_api
 import httpx
 from fastapi.testclient import TestClient
 
@@ -96,3 +100,74 @@ def test_auth_me_with_valid_token(monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["user"]["email"] == "test@example.com"
+    def test_register_user_sends_otp(db, monkeypatch):
+     app.dependency_overrides[get_db] = lambda: db
+
+    monkeypatch.setattr(
+        auth_api,
+        "create_otp",
+        lambda db, email: "123456",
+    )
+
+    monkeypatch.setattr(
+        auth_api,
+        "send_otp_email",
+        lambda recipient_email, otp: True,
+    )
+
+    try:
+        response = client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Test User",
+                "email": "test@example.com",
+                "password": "password123",
+            },
+        )
+
+        assert response.status_code == 202
+        assert response.json()["email"] == "test@example.com"
+
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_verify_registration_otp(db, monkeypatch):
+    app.dependency_overrides[get_db] = lambda: db
+
+    monkeypatch.setattr(
+        auth_api,
+        "verify_otp",
+        lambda **kwargs: True,
+    )
+
+    monkeypatch.setattr(
+        auth_api,
+        "create_verified_supabase_user",
+        lambda email, password, full_name: SimpleNamespace(
+            id="test-user-123"
+        ),
+    )
+
+    monkeypatch.setattr(
+        auth_api,
+        "delete_otp",
+        lambda db, email: None,
+    )
+
+    try:
+        response = client.post(
+            "/api/v1/auth/verify-otp",
+            json={
+                "full_name": "Test User",
+                "email": "test@example.com",
+                "password": "password123",
+                "otp": "123456",
+            },
+        )
+
+        assert response.status_code == 201
+        assert response.json()["user_id"] == "test-user-123"
+
+    finally:
+        app.dependency_overrides.clear()

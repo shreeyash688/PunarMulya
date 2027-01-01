@@ -1,34 +1,37 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MailCheck } from 'lucide-react';
-import { useAuth } from '../auth/AuthProvider';
-import { authErrorMessage } from '../auth/authClient';
+import { api, apiErrorMessage } from '../lib/api';
 import { CONFIG_ERROR } from '../lib/config';
 import AuthShell from '../components/AuthShell';
 import { Button, ErrorState, FormError, TextField, focusFirstError } from '../components/ui';
 import { MIN_PASSWORD_LENGTH, validateEmail, validateFullName, validateNewPassword } from '../lib/validation';
 
 export default function Register() {
-  const { signUp } = useAuth();
   const [values, setValues] = useState({ fullName: '', email: '', password: '' });
+  const [otp, setOtp] = useState('');
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [confirmEmailFor, setConfirmEmailFor] = useState('');
+  const [otpStep, setOtpStep] = useState(false);
+  const [registrationComplete, setRegistrationComplete] = useState(false);
 
   const update = (field) => (event) => {
     setValues((v) => ({ ...v, [field]: event.target.value }));
     setErrors((e) => ({ ...e, [field]: undefined }));
   };
 
-  async function handleSubmit(event) {
+  async function handleRegister(event) {
     event.preventDefault();
+
     const nextErrors = {
       fullName: validateFullName(values.fullName),
       email: validateEmail(values.email),
       password: validateNewPassword(values.password),
     };
+
     setErrors(nextErrors);
+
     if (Object.values(nextErrors).some(Boolean)) {
       focusFirstError(event.currentTarget);
       return;
@@ -36,37 +39,110 @@ export default function Register() {
 
     setSubmitting(true);
     setFormError('');
+
     try {
-      const email = values.email.trim();
-      const { needsConfirmation } = await signUp({
-        email,
+      await api.post('/auth/register', {
+        full_name: values.fullName.trim(),
+        email: values.email.trim(),
         password: values.password,
-        fullName: values.fullName.trim(),
       });
-      if (needsConfirmation) {
-        setConfirmEmailFor(email);
-        setSubmitting(false);
-      }
-      // Otherwise a session exists and the guards continue to profile setup.
+
+      setOtpStep(true);
     } catch (error) {
-      setFormError(authErrorMessage(error));
+      setFormError(apiErrorMessage(error));
+    } finally {
       setSubmitting(false);
     }
   }
 
-  if (confirmEmailFor) {
+  async function handleVerifyOTP(event) {
+    event.preventDefault();
+
+    if (!/^\d{6}$/.test(otp)) {
+      setFormError('Please enter a valid 6-digit OTP.');
+      return;
+    }
+
+    setSubmitting(true);
+    setFormError('');
+
+    try {
+      await api.post('/auth/verify-otp', {
+        full_name: values.fullName.trim(),
+        email: values.email.trim(),
+        password: values.password,
+        otp,
+      });
+
+      setRegistrationComplete(true);
+      setValues((v) => ({ ...v, password: '' }));
+    } catch (error) {
+      setFormError(apiErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (registrationComplete) {
     return (
-      <AuthShell title="Check your email">
+      <AuthShell title="Account created successfully">
         <div className="flex items-start gap-3">
           <MailCheck size={24} className="mt-0.5 shrink-0 text-forest" aria-hidden="true" />
           <p>
-            We sent a confirmation link to <strong className="break-all">{confirmEmailFor}</strong>. Open it, then sign
-            in to finish setting up your account.
+            Your email <strong className="break-all">{values.email}</strong> has been verified
+            and your account is ready. You can now sign in.
           </p>
         </div>
+
         <Button to="/login" variant="main" size="lg" className="mt-6 w-full" arrow>
           Go to sign in
         </Button>
+      </AuthShell>
+    );
+  }
+
+  if (otpStep) {
+    return (
+      <AuthShell title="Verify your email">
+        <div className="flex items-start gap-3">
+          <MailCheck size={24} className="mt-0.5 shrink-0 text-forest" aria-hidden="true" />
+          <p>
+            We sent a 6-digit verification code to{' '}
+            <strong className="break-all">{values.email}</strong>. Enter it below to complete
+            your registration.
+          </p>
+        </div>
+
+        <form onSubmit={handleVerifyOTP} noValidate className="mt-6 space-y-6">
+          <FormError>{formError}</FormError>
+
+          <TextField
+            id="otp"
+            label="Verification code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={otp}
+            onChange={(event) => {
+              setOtp(event.target.value.replace(/\D/g, '').slice(0, 6));
+              setFormError('');
+            }}
+            placeholder="Enter 6-digit OTP"
+            maxLength={6}
+            required
+          />
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            arrow
+            loading={submitting}
+            loadingText="Verifying..."
+          >
+            Verify email
+          </Button>
+        </form>
       </AuthShell>
     );
   }
@@ -87,8 +163,9 @@ export default function Register() {
       {CONFIG_ERROR ? (
         <ErrorState title="Sign-up unavailable" message={CONFIG_ERROR} />
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+        <form onSubmit={handleRegister} noValidate className="space-y-6">
           <FormError>{formError}</FormError>
+
           <TextField
             id="fullName"
             label="Full name"
@@ -99,6 +176,7 @@ export default function Register() {
             maxLength={100}
             required
           />
+
           <TextField
             id="email"
             label="Email"
@@ -110,6 +188,7 @@ export default function Register() {
             error={errors.email}
             required
           />
+
           <TextField
             id="password"
             label="Password"
@@ -121,7 +200,15 @@ export default function Register() {
             error={errors.password}
             required
           />
-          <Button type="submit" size="lg" className="w-full" arrow loading={submitting} loadingText="Creating account…">
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            arrow
+            loading={submitting}
+            loadingText="Sending OTP..."
+          >
             Create account
           </Button>
         </form>

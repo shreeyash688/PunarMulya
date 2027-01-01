@@ -1,3 +1,16 @@
+from app.schemas.auth import RegisterRequest, VerifyOTPRequest
+
+from app.services.otp_service import (
+    create_otp,
+    verify_otp,
+    delete_otp,
+)
+
+from app.services.email_service import send_otp_email
+
+from app.services.supabase_auth_service import (
+    create_verified_supabase_user,
+)
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -84,7 +97,84 @@ async def get_authenticated_user(
         },
     }
 
+@api_router.post("/auth/register", status_code=status.HTTP_202_ACCEPTED)
+def register_user(
+    registration: RegisterRequest,
+    db: Session = Depends(get_db),
+):
+    email = str(registration.email).strip().lower()
 
+    try:
+        otp = create_otp(db, email)
+
+        send_otp_email(
+            recipient_email=email,
+            otp=otp,
+        )
+
+        return {
+            "message": "Verification OTP sent successfully",
+            "email": email,
+        }
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=str(exc),
+        )
+
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        )
+@api_router.post("/auth/verify-otp", status_code=status.HTTP_201_CREATED)
+def verify_registration_otp(
+    verification: VerifyOTPRequest,
+    db: Session = Depends(get_db),
+):
+    email = str(verification.email).strip().lower()
+
+    # Step 1: Verify OTP without deleting it.
+    try:
+        verify_otp(
+            db=db,
+            email=email,
+            otp=verification.otp,
+            delete_after_verification=False,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        )
+    
+
+    # Step 2: Create the confirmed Supabase account.
+    try:
+        user = create_verified_supabase_user(
+            email=email,
+            password=verification.password,
+            full_name=verification.full_name,
+        )
+    except Exception as exc:
+        print(
+            f"Supabase registration failed: "
+            f"{type(exc).__name__}: {str(exc)}"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Account creation failed. This email may already be registered. Please sign in or use another email.",
+        )
+        # Step 3: Delete OTP after successful account creation.
+        delete_otp(db, email)
+
+    # Step 4: Return success response.
+    return {
+        "message": "Email verified and account created successfully",
+        "user_id": str(user.id),
+        "email": email,
+    }
 # ---------------- USER PROFILE ----------------
 
 @api_router.post(
@@ -123,7 +213,15 @@ def get_my_profile(
 
     return user
 
+    # Step 3: Delete OTP after successful account creation.
+    delete_otp(db, email)
 
+    # Step 4: Return success response.
+    return {
+        "message": "Email verified and account created successfully",
+        "user_id": str(user.id),
+        "email": email,
+    }
 # ---------------- DEVICE MANAGEMENT ----------------
 
 @api_router.post(
